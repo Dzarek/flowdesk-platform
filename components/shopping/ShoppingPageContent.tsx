@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { toast, Toaster } from "react-hot-toast";
+import { useEffect, useState } from "react";
+import ShoppingListSetup from "@/components/shopping/ShoppingListSetup";
+import { toast } from "react-hot-toast";
 import {
   FiShoppingCart,
   FiPlus,
@@ -16,7 +17,7 @@ import VoiceForm from "./VoiceForm";
 import Image from "next/image";
 import { FiRefreshCw } from "react-icons/fi";
 
-export default function ShoppingPageContent() {
+function ShoppingListContent() {
   const {
     products,
     loading,
@@ -116,8 +117,6 @@ export default function ShoppingPageContent() {
 
   return (
     <div className="space-y-6 text-[#263C35]">
-      <Toaster position="top-right" />
-
       {/* Nagłówek */}
       <section className="relative overflow-hidden rounded-3xl bg-[#F5F6EE] p-6 sm:p-8 lg:p-10">
         <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-[#E2EBD9]" />
@@ -355,4 +354,89 @@ export default function ShoppingPageContent() {
       </div>
     </div>
   );
+}
+
+export default function ShoppingPageContent() {
+  const [configured, setConfigured] = useState<boolean | null>(null);
+  const [canConfigure, setCanConfigure] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function checkConfiguration() {
+    try {
+      setLoading(true);
+      setError("");
+
+      const response = await fetch("/api/buylist/config", {
+        cache: "no-store",
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || "Nie udało się sprawdzić konfiguracji.");
+      }
+
+      setConfigured(data.configured);
+      setCanConfigure(data.canConfigure ?? false);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : "Wystąpił błąd podczas sprawdzania listy.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void checkConfiguration();
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-20 text-sm text-[#839087]">
+        <FiLoader className="animate-spin" />
+        Sprawdzanie listy zakupów...
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="rounded-3xl border border-[#DCE4D9] bg-[#FEFEFA] p-8 text-center">
+        <p className="text-sm text-red-600">{error}</p>
+
+        <button
+          type="button"
+          onClick={() => void checkConfiguration()}
+          className="mt-4 cursor-pointer rounded-xl bg-[#287969] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#19483D]"
+        >
+          Spróbuj ponownie
+        </button>
+      </div>
+    );
+  }
+
+  if (!configured) {
+    if (!canConfigure) {
+      return (
+        <div className="rounded-3xl border border-[#DCE4D9] bg-[#FEFEFA] p-8 text-center">
+          <FiShoppingCart size={32} className="mx-auto mb-3 text-[#287969]" />
+          <h2 className="text-lg font-bold">
+            Lista zakupów nie jest jeszcze skonfigurowana
+          </h2>
+          <p className="mt-2 text-sm text-[#839087]">
+            Poproś dorosłego członka rodziny o połączenie lub utworzenie
+            wspólnej listy zakupów.
+          </p>
+        </div>
+      );
+    }
+
+    return <ShoppingListSetup onConfigured={() => setConfigured(true)} />;
+  }
+
+  return <ShoppingListContent />;
 }
