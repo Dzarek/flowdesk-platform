@@ -24,7 +24,6 @@ export default function ShoppingListSetup({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
   function getFirebaseErrorMessage(code: string) {
     const messages: Record<string, string> = {
@@ -49,7 +48,6 @@ export default function ShoppingListSetup({
     if (!mode || !email.trim() || !password) return;
 
     setLoading(true);
-    setError("");
 
     try {
       const credential =
@@ -103,7 +101,7 @@ export default function ShoppingListSetup({
         message = getFirebaseErrorMessage(err.code);
       }
 
-      setError(message);
+      toast.error(message);
 
       // Nie pozostawiamy sesji Firebase w przeglądarce LifeHub.
       try {
@@ -119,12 +117,14 @@ export default function ShoppingListSetup({
   return (
     <section className="rounded-3xl border border-[#DCE4D9] bg-[#FEFEFA] p-6 sm:p-8">
       <div className="mx-auto max-w-xl">
-        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E2F0EB] text-[#287969]">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#E2F0EB] text-[var(--greenText)]">
           <FiShoppingCart size={26} />
         </div>
 
         <div className="mb-8 text-center">
-          <p className="text-sm font-semibold text-[#287969]">Wspólne zakupy</p>
+          <p className="text-sm font-semibold text-[var(--greenText)]">
+            Wspólne zakupy
+          </p>
           <h2 className="mt-2 text-2xl font-bold">Skonfiguruj listę zakupów</h2>
           <p className="mt-2 text-sm leading-6 text-[#839087]">
             Połącz LifeHub z aplikacją BuyList lub utwórz nową listę dostępną
@@ -137,9 +137,9 @@ export default function ShoppingListSetup({
             <button
               type="button"
               onClick={() => setMode("create")}
-              className="flex cursor-pointer flex-col items-center rounded-2xl border border-[#DCE4D9] p-6 text-center transition hover:border-[#287969] hover:bg-[#F5F6EE]"
+              className="flex cursor-pointer flex-col items-center rounded-2xl border border-[#DCE4D9] p-6 text-center transition hover:border-[var(--greenText)] hover:bg-[#F5F6EE]"
             >
-              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
+              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
                 <FiPlus size={23} />
               </span>
               <span className="font-bold">Utwórz nową listę</span>
@@ -151,9 +151,9 @@ export default function ShoppingListSetup({
             <button
               type="button"
               onClick={() => setMode("connect")}
-              className="flex cursor-pointer flex-col items-center rounded-2xl border border-[#DCE4D9] p-6 text-center transition hover:border-[#287969] hover:bg-[#F5F6EE]"
+              className="flex cursor-pointer flex-col items-center rounded-2xl border border-[#DCE4D9] p-6 text-center transition hover:border-[var(--greenText)] hover:bg-[#F5F6EE]"
             >
-              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
+              <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
                 <FiLink size={23} />
               </span>
               <span className="font-bold">Połącz istniejącą listę</span>
@@ -192,7 +192,7 @@ export default function ShoppingListSetup({
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder="adres@email.com"
-                className="w-full rounded-xl border border-[#DCE4D9] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287969] focus:ring-2 focus:ring-[#287969]/10"
+                className="w-full rounded-xl border border-[#DCE4D9] bg-white px-4 py-3 text-sm outline-none transition focus:border-[var(--greenText)] focus:ring-2 focus:ring-[var(--greenText)]/10"
               />
             </div>
 
@@ -214,23 +214,14 @@ export default function ShoppingListSetup({
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 placeholder="Minimum 6 znaków"
-                className="w-full rounded-xl border border-[#DCE4D9] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#287969] focus:ring-2 focus:ring-[#287969]/10"
+                className="w-full rounded-xl border border-[#DCE4D9] bg-white px-4 py-3 text-sm outline-none transition focus:border-[var(--greenText)] focus:ring-2 focus:ring-[var(--greenText)]/10"
               />
             </div>
-
-            {error && (
-              <div
-                role="alert"
-                className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-              >
-                {error}
-              </div>
-            )}
 
             <button
               type="submit"
               disabled={loading || !email.trim() || !password}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
             >
               {loading ? (
                 <>
@@ -249,10 +240,9 @@ export default function ShoppingListSetup({
               disabled={loading}
               onClick={() => {
                 setMode(null);
-                setError("");
                 setPassword("");
               }}
-              className="w-full cursor-pointer py-2 text-sm font-medium text-[#839087] transition hover:text-[#287969] disabled:cursor-not-allowed"
+              className="w-full cursor-pointer py-2 text-sm font-medium text-[#839087] transition hover:text-[var(--greenText)] disabled:cursor-not-allowed"
             >
               Wróć do wyboru
             </button>

@@ -61,7 +61,7 @@ export const QuickAddGrid: React.FC<QuickAddGridProps> = ({ onAddProduct }) => {
           onClick={() => setActiveTab("jedzenie")}
           className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all ${
             activeTab === "jedzenie"
-              ? "bg-[#287969] text-white"
+              ? "bg-[var(--greenText)] text-white"
               : "border border-[#DCE4D9] bg-[#FEFEFA] text-[#839087] hover:bg-[#E2F0EB]"
           }`}
         >
@@ -71,7 +71,7 @@ export const QuickAddGrid: React.FC<QuickAddGridProps> = ({ onAddProduct }) => {
           onClick={() => setActiveTab("chemia")}
           className={`flex-1 py-3 text-xs font-bold uppercase tracking-wider rounded-xl transition-all ${
             activeTab === "chemia"
-              ? "bg-emerald-600 text-white shadow-sm"
+              ? "bg-[var(--greenText)] text-white shadow-sm"
               : "bg-slate-50 border border-zinc-500 text-slate-500 hover:bg-slate-100"
           }`}
         >
@@ -94,7 +94,7 @@ export const QuickAddGrid: React.FC<QuickAddGridProps> = ({ onAddProduct }) => {
               </h4>
 
               {/* Siatka kafelków wewnątrz podkategorii */}
-              <div className="grid grid-cols-6 gap-2">
+              <div className="grid grid-cols-3 xl:grid-cols-6 gap-2">
                 {items.map((product, idx) => (
                   <button
                     key={idx}

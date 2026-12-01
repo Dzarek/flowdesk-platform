@@ -333,7 +333,7 @@ export default function ContactsPageContent({
               Dodaj kontakt
             </button>
           )}
-          <div className="relative h-[90%] lg:block ml-auto order-2 xl:order-3">
+          <div className="relative h-[90%] xl:h-[80%] lg:block ml-auto order-2 xl:order-3">
             <Image
               src="/images/contactsHeader.svg"
               alt="Energia i instalacje domowe"

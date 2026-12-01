@@ -69,14 +69,14 @@ export default function VoiceForm({ onAddProduct }: VoiceFormProps) {
         className={`flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl transition ${
           listening
             ? "animate-pulse bg-[#19483D] text-white"
-            : "bg-[#287969] text-white hover:bg-[#19483D]"
+            : "bg-[var(--greenText)] text-white hover:bg-[#19483D]"
         }`}
       >
         <FaMicrophone size={19} />
       </button>
 
       <div className="">
-        <p className="text-sm font-semibold text-[#263C35]">
+        <p className="text-sm font-semibold text-[var(--greenText)]">
           {listening ? "Słucham Twojego głosu" : "Dodaj głosowo"}
         </p>
         {/* <p aria-live="polite" className="mt-1 text-xs text-[#839087]">
