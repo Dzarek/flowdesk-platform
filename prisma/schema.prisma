@@ -54,6 +54,25 @@ enum TravelStatus {
   COMPLETED
 }
 
+enum UtilityType {
+  ELECTRICITY
+  GAS
+  WATER
+}
+
+enum MeterKind {
+  INDUCTION
+  MECHANICAL
+  ELECTRONIC
+  OTHER
+}
+
+enum EnergyIntegrationSource {
+  NONE
+  HOME_ASSISTANT
+  PROVIDER_API
+}
+
 model User {
   id       String   @id @default(cuid())
   email    String   @unique
@@ -90,13 +109,15 @@ model Family {
   familyMembers FamilyMember[]
   invitations   FamilyInvitation[]
 
-  createdAt       DateTime        @default(now())
-  updatedAt       DateTime        @updatedAt
-  tasks           Task[]
-  calendarEntries CalendarEntry[]
-  scheduleEntries ScheduleEntry[]
-  contacts        FamilyContact[]
-  trips           FamilyTrip[]
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  tasks               Task[]
+  calendarEntries     CalendarEntry[]
+  scheduleEntries     ScheduleEntry[]
+  contacts            FamilyContact[]
+  trips               FamilyTrip[]
+  energyConfiguration EnergyConfiguration?
+  utilityMeters       UtilityMeter[]
 }
 
 model FamilyMember {
@@ -331,4 +352,62 @@ model TripChecklistItem {
   updatedAt DateTime @updatedAt
 
   @@index([tripId])
+}
+
+model EnergyConfiguration {
+  id String @id @default(cuid())
+
+  // Fotowoltaika
+  solarSource EnergyIntegrationSource @default(NONE)
+
+  // Ogrzewanie
+  heatingSource EnergyIntegrationSource @default(NONE)
+
+  familyId String @unique
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model UtilityMeter {
+  id   String      @id @default(cuid())
+  name String
+  type UtilityType
+  kind MeterKind
+  unit String
+
+  operator String?
+
+  // Ustawienia szacunkowych kosztów
+  unitPrice        Decimal @default(0) @db.Decimal(10, 4)
+  fixedMonthlyCost Decimal @default(0) @db.Decimal(10, 2)
+
+  isActive Boolean @default(true)
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  readings MeterReading[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([familyId])
+  @@index([familyId, type])
+}
+
+model MeterReading {
+  id String @id @default(cuid())
+
+  value       Decimal  @db.Decimal(14, 3)
+  readingDate DateTime @db.Date
+  note        String?
+
+  meterId String
+  meter   UtilityMeter @relation(fields: [meterId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([meterId, readingDate])
 }
