@@ -5,8 +5,6 @@ import type { FormEvent, ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import {
   MdBolt,
-  MdCheckCircle,
-  MdCloudSync,
   MdOutlineElectricBolt,
   MdOutlineSolarPower,
   MdThermostat,
@@ -14,6 +12,7 @@ import {
   MdSettings,
   MdClose,
   MdAdd,
+  MdCloudSync,
 } from "react-icons/md";
 import { FaGripfire } from "react-icons/fa";
 import toast from "react-hot-toast";
@@ -28,9 +27,10 @@ import type {
 
 import {
   addMeterReading,
-  updateEnergyConfiguration,
   updateMeterSettings,
 } from "@/app/(app)/energia/actions";
+
+import EnergyIntegrations from "@/components/energy/EnergyIntegrations";
 
 type EnergyPageContentProps = {
   initialData: {
@@ -63,7 +63,6 @@ const meterKindLabels: Record<MeterKind, string> = {
 const sourceLabels: Record<EnergyIntegrationSource, string> = {
   NONE: "Brak instalacji / integracji",
   HOME_ASSISTANT: "Home Assistant",
-  PROVIDER_API: "API dostawcy",
 };
 
 const inputClass =
@@ -182,7 +181,7 @@ export default function EnergyPageContent({
   const [addingReadingMeterId, setAddingReadingMeterId] = useState<
     string | null
   >(null);
-  const [showConfiguration, setShowConfiguration] = useState(false);
+
   const [expandedHistory, setExpandedHistory] = useState<
     Record<string, boolean>
   >({});
@@ -1043,28 +1042,15 @@ export default function EnergyPageContent({
         </section>
       )}
 
-      {/* Konfiguracja integracji */}
-      <section className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h2 className="font-extrabold text-[#19483D]">
-              Konfiguracja integracji
-            </h2>
+      {/* Integracja Home Assistant */}
+      <section>
+        <SectionHeading
+          title="Integracja Home Assistant"
+          description="Połącz system inteligentnego domu i skonfiguruj źródła pomiarów."
+          icon={<MdCloudSync size={23} />}
+        />
 
-            <p className="mt-1 text-sm text-[#839087]">
-              Wybierz źródła danych dla instalacji w swoim domu.
-            </p>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => setShowConfiguration(true)}
-            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE4D9] px-4 py-3 text-sm font-bold text-[#287969] transition hover:bg-[#E2F0EB]"
-          >
-            <MdSettings size={19} />
-            Ustawienia integracji
-          </button>
-        </div>
+        <EnergyIntegrations />
       </section>
 
       {/* Modale */}
@@ -1085,17 +1071,6 @@ export default function EnergyPageContent({
           onClose={() => setAddingReadingMeterId(null)}
           onSuccess={() => {
             setAddingReadingMeterId(null);
-            router.refresh();
-          }}
-        />
-      )}
-
-      {showConfiguration && (
-        <EnergyConfigurationModal
-          configuration={configuration}
-          onClose={() => setShowConfiguration(false)}
-          onSuccess={() => {
-            setShowConfiguration(false);
             router.refresh();
           }}
         />
@@ -1495,105 +1470,6 @@ function AddReadingModal({
           saving={saving}
           submitLabel="Zapisz odczyt"
           disabled={!valid}
-        />
-      </form>
-    </ModalWrapper>
-  );
-}
-
-/* -------------------------------------------------- */
-/* MODAL KONFIGURACJI INTEGRACJI                      */
-/* -------------------------------------------------- */
-
-function EnergyConfigurationModal({
-  configuration,
-  onClose,
-  onSuccess,
-}: {
-  configuration: EnergyConfiguration;
-  onClose: () => void;
-  onSuccess: () => void;
-}) {
-  const [solarSource, setSolarSource] = useState<EnergyIntegrationSource>(
-    configuration.solarSource,
-  );
-
-  const [heatingSource, setHeatingSource] = useState<EnergyIntegrationSource>(
-    configuration.heatingSource,
-  );
-
-  const [saving, setSaving] = useState(false);
-
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSaving(true);
-
-    try {
-      const result = await updateEnergyConfiguration({
-        solarSource,
-        heatingSource,
-      });
-
-      if (!result.success) {
-        toast.error(result.error ?? "Nie udało się zapisać konfiguracji.");
-        return;
-      }
-
-      toast.success("Konfiguracja została zapisana.");
-      onSuccess();
-    } catch {
-      toast.error("Wystąpił błąd podczas zapisywania konfiguracji.");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <ModalWrapper onClose={onClose} title="Konfiguracja integracji">
-      <form onSubmit={handleSubmit} className="mt-6 space-y-5">
-        <label className="block text-sm font-medium text-[#718078]">
-          Źródło danych fotowoltaiki
-          <select
-            value={solarSource}
-            onChange={(event) =>
-              setSolarSource(event.target.value as EnergyIntegrationSource)
-            }
-            className={inputClass}
-          >
-            {Object.entries(sourceLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <label className="block text-sm font-medium text-[#718078]">
-          Źródło danych ogrzewania
-          <select
-            value={heatingSource}
-            onChange={(event) =>
-              setHeatingSource(event.target.value as EnergyIntegrationSource)
-            }
-            className={inputClass}
-          >
-            {Object.entries(sourceLabels).map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-
-        <div className="rounded-xl bg-[#F5F6EE] p-4 text-sm leading-6 text-[#839087]">
-          Wybór źródła określa sposób pozyskiwania danych. Samo wybranie Home
-          Assistant lub API dostawcy nie uruchamia jeszcze integracji.
-        </div>
-
-        <ModalActions
-          onClose={onClose}
-          saving={saving}
-          submitLabel="Zapisz konfigurację"
         />
       </form>
     </ModalWrapper>

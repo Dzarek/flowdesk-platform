@@ -2,10 +2,7 @@ export type UtilityType = "ELECTRICITY" | "GAS" | "WATER";
 
 export type MeterKind = "INDUCTION" | "MECHANICAL" | "ELECTRONIC" | "OTHER";
 
-export type EnergyIntegrationSource =
-  | "NONE"
-  | "HOME_ASSISTANT"
-  | "PROVIDER_API";
+export type EnergyIntegrationSource = "NONE" | "HOME_ASSISTANT";
 
 export type EnergyConfiguration = {
   id: string;

@@ -46,6 +46,7 @@ export default async function TasksPage() {
       },
       select: {
         id: true,
+        userId: true,
         name: true,
         email: true,
         role: true,
@@ -69,6 +70,7 @@ export default async function TasksPage() {
 
   const initialMembers = members.map((member) => ({
     id: member.id,
+    userId: member.userId,
     name: member.name,
     email: member.email,
     role: member.role,

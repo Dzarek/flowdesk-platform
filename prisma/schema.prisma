@@ -70,7 +70,11 @@ enum MeterKind {
 enum EnergyIntegrationSource {
   NONE
   HOME_ASSISTANT
-  PROVIDER_API
+}
+
+enum EnergyDeviceCategory {
+  SOLAR
+  HEATING
 }
 
 model User {
@@ -109,15 +113,17 @@ model Family {
   familyMembers FamilyMember[]
   invitations   FamilyInvitation[]
 
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @updatedAt
-  tasks               Task[]
-  calendarEntries     CalendarEntry[]
-  scheduleEntries     ScheduleEntry[]
-  contacts            FamilyContact[]
-  trips               FamilyTrip[]
-  energyConfiguration EnergyConfiguration?
-  utilityMeters       UtilityMeter[]
+  createdAt               DateTime                 @default(now())
+  updatedAt               DateTime                 @updatedAt
+  tasks                   Task[]
+  calendarEntries         CalendarEntry[]
+  scheduleEntries         ScheduleEntry[]
+  contacts                FamilyContact[]
+  trips                   FamilyTrip[]
+  energyConfiguration     EnergyConfiguration?
+  utilityMeters           UtilityMeter[]
+  homeAssistantConnection HomeAssistantConnection?
+  energyDevices           EnergyDevice[]
 }
 
 model FamilyMember {
@@ -370,6 +376,38 @@ model EnergyConfiguration {
   updatedAt DateTime @updatedAt
 }
 
+model EnergyEntityMapping {
+  id        String @id @default(cuid())
+  metricKey String
+  entityId  String
+  unit      String
+
+  deviceId String
+  device   EnergyDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([deviceId, metricKey])
+  @@index([deviceId])
+  @@index([entityId])
+}
+
+model EnergyMeasurement {
+  id         String   @id @default(cuid())
+  metricKey  String
+  value      Decimal  @db.Decimal(16, 4)
+  unit       String
+  recordedAt DateTime
+
+  deviceId String
+  device   EnergyDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([deviceId, metricKey, recordedAt])
+}
+
 model UtilityMeter {
   id   String      @id @default(cuid())
   name String
@@ -410,4 +448,38 @@ model MeterReading {
   createdAt DateTime @default(now())
 
   @@index([meterId, readingDate])
+}
+
+model HomeAssistantConnection {
+  id         String    @id @default(cuid())
+  tokenHash  String    @unique
+  isActive   Boolean   @default(true)
+  lastSeenAt DateTime?
+
+  familyId String @unique
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model EnergyDevice {
+  id           String               @id @default(cuid())
+  category     EnergyDeviceCategory
+  name         String
+  manufacturer String?
+  model        String?
+  isActive     Boolean              @default(true)
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  mappings     EnergyEntityMapping[]
+  measurements EnergyMeasurement[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([familyId, category])
+  @@index([familyId])
 }

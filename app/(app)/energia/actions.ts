@@ -7,10 +7,11 @@ import { authOptions } from "@/lib/authOptions";
 import { prisma } from "@/lib/prisma";
 import {
   EnergyIntegrationSource,
+  EnergyDeviceCategory,
   UtilityType,
   MeterKind,
 } from "@prisma/client";
-
+import { getEnergyMetric, getEnergyMetrics } from "@/lib/energy/metrics";
 import type {
   EnergyConfiguration,
   UtilityMeter,
@@ -18,6 +19,11 @@ import type {
   MeterReadingPeriod,
   MeterMonthlyHistory,
 } from "@/lib/energy/types";
+
+import {
+  generateHomeAssistantToken,
+  hashHomeAssistantToken,
+} from "@/lib/energy/home-assistant";
 
 type ActionResult = {
   success: boolean;
@@ -45,6 +51,26 @@ type MeterSettingsInput = {
   operator?: string;
   unitPrice: number;
   fixedMonthlyCost: number;
+};
+
+type EnergyDeviceInput = {
+  category: EnergyDeviceCategory;
+  name: string;
+  manufacturer?: string;
+  model?: string;
+};
+
+type UpdateEnergyDeviceInput = {
+  deviceId: string;
+  name: string;
+  manufacturer?: string;
+  model?: string;
+};
+
+type SaveEnergyEntityMappingInput = {
+  deviceId: string;
+  metricKey: string;
+  entityId: string;
 };
 
 const DEFAULT_METERS = [
@@ -674,6 +700,618 @@ export async function updateMeterSettings(
     return {
       success: false,
       error: "Nie udało się zaktualizować licznika.",
+    };
+  }
+}
+
+// Pobranie statusu połączenia Home Assistant.
+export async function getHomeAssistantConnectionStatus() {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    const connection = await prisma.homeAssistantConnection.findUnique({
+      where: {
+        familyId: context.familyId,
+      },
+      select: {
+        isActive: true,
+        lastSeenAt: true,
+        createdAt: true,
+      },
+    });
+
+    return {
+      success: true,
+      connected: Boolean(connection?.isActive),
+      lastSeenAt: connection?.lastSeenAt?.toISOString() ?? null,
+      createdAt: connection?.createdAt.toISOString() ?? null,
+    };
+  } catch (error) {
+    console.error("getHomeAssistantConnectionStatus error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się pobrać statusu połączenia Home Assistant.",
+    };
+  }
+}
+
+// Generowanie lub rotacja tokenu Home Assistant.
+// Wywołanie tej akcji ponownie unieważnia poprzedni token.
+export async function generateHomeAssistantConnectionToken() {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!canManageEnergy(context.role)) {
+      return {
+        success: false,
+        error: "Nie masz uprawnień do zarządzania integracją.",
+      };
+    }
+
+    const token = generateHomeAssistantToken();
+    const tokenHash = hashHomeAssistantToken(token);
+
+    await prisma.homeAssistantConnection.upsert({
+      where: {
+        familyId: context.familyId,
+      },
+      create: {
+        familyId: context.familyId,
+        tokenHash,
+        isActive: true,
+      },
+      update: {
+        tokenHash,
+        isActive: true,
+        lastSeenAt: null,
+      },
+    });
+
+    revalidatePath("/energia");
+
+    return {
+      success: true,
+      token,
+    };
+  } catch (error) {
+    console.error("generateHomeAssistantConnectionToken error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się wygenerować tokenu Home Assistant.",
+    };
+  }
+}
+
+// Pobieranie urządzeń energetycznych rodziny.
+export async function getEnergyDevices() {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    const devices = await prisma.energyDevice.findMany({
+      where: {
+        familyId: context.familyId,
+      },
+      include: {
+        _count: {
+          select: {
+            mappings: true,
+            measurements: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
+
+    return {
+      success: true,
+      devices: devices.map((device) => ({
+        id: device.id,
+        category: device.category,
+        name: device.name,
+        manufacturer: device.manufacturer,
+        model: device.model,
+        isActive: device.isActive,
+        mappingsCount: device._count.mappings,
+        measurementsCount: device._count.measurements,
+        createdAt: device.createdAt.toISOString(),
+        updatedAt: device.updatedAt.toISOString(),
+      })),
+    };
+  } catch (error) {
+    console.error("getEnergyDevices error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się pobrać urządzeń energetycznych.",
+    };
+  }
+}
+
+// Dodawanie urządzenia energetycznego.
+export async function createEnergyDevice(
+  input: EnergyDeviceInput,
+): Promise<ActionResult> {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!canManageEnergy(context.role)) {
+      return {
+        success: false,
+        error: "Nie masz uprawnień do zarządzania urządzeniami.",
+      };
+    }
+
+    const name = input.name?.trim();
+    const manufacturer = input.manufacturer?.trim() || null;
+    const model = input.model?.trim() || null;
+
+    if (
+      !name ||
+      name.length < 2 ||
+      name.length > 80 ||
+      !Object.values(EnergyDeviceCategory).includes(input.category)
+    ) {
+      return {
+        success: false,
+        error: "Sprawdź poprawność danych urządzenia.",
+      };
+    }
+
+    if (
+      (manufacturer && manufacturer.length > 80) ||
+      (model && model.length > 80)
+    ) {
+      return {
+        success: false,
+        error: "Producent i model mogą mieć maksymalnie 80 znaków.",
+      };
+    }
+
+    await prisma.energyDevice.create({
+      data: {
+        familyId: context.familyId,
+        category: input.category,
+        name,
+        manufacturer,
+        model,
+      },
+    });
+
+    revalidatePath("/energia");
+
+    return { success: true };
+  } catch (error) {
+    // P2002 oznacza naruszenie ograniczenia unique.
+    // W tym przypadku rodzina ma już urządzenie tej kategorii.
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      error.code === "P2002"
+    ) {
+      return {
+        success: false,
+        error: "Urządzenie tej kategorii już istnieje.",
+      };
+    }
+
+    console.error("createEnergyDevice error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się dodać urządzenia.",
+    };
+  }
+}
+
+// Edycja danych urządzenia.
+export async function updateEnergyDevice(
+  input: UpdateEnergyDeviceInput,
+): Promise<ActionResult> {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!canManageEnergy(context.role)) {
+      return {
+        success: false,
+        error: "Nie masz uprawnień do edycji urządzeń.",
+      };
+    }
+
+    const name = input.name?.trim();
+    const manufacturer = input.manufacturer?.trim() || null;
+    const model = input.model?.trim() || null;
+
+    if (
+      !input.deviceId ||
+      !name ||
+      name.length < 2 ||
+      name.length > 80 ||
+      (manufacturer && manufacturer.length > 80) ||
+      (model && model.length > 80)
+    ) {
+      return {
+        success: false,
+        error: "Sprawdź poprawność danych urządzenia.",
+      };
+    }
+
+    const result = await prisma.energyDevice.updateMany({
+      where: {
+        id: input.deviceId,
+        familyId: context.familyId,
+      },
+      data: {
+        name,
+        manufacturer,
+        model,
+      },
+    });
+
+    if (result.count !== 1) {
+      return {
+        success: false,
+        error: "Nie znaleziono urządzenia.",
+      };
+    }
+
+    revalidatePath("/energia");
+
+    return { success: true };
+  } catch (error) {
+    console.error("updateEnergyDevice error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się zaktualizować urządzenia.",
+    };
+  }
+}
+
+// Aktywacja lub dezaktywacja urządzenia.
+export async function setEnergyDeviceActive(
+  deviceId: string,
+  isActive: boolean,
+): Promise<ActionResult> {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!canManageEnergy(context.role)) {
+      return {
+        success: false,
+        error: "Nie masz uprawnień do zarządzania urządzeniami.",
+      };
+    }
+
+    if (
+      typeof deviceId !== "string" ||
+      !deviceId.trim() ||
+      typeof isActive !== "boolean"
+    ) {
+      return {
+        success: false,
+        error: "Nieprawidłowe dane urządzenia.",
+      };
+    }
+
+    const result = await prisma.energyDevice.updateMany({
+      where: {
+        id: deviceId,
+        familyId: context.familyId,
+      },
+      data: {
+        isActive,
+      },
+    });
+
+    if (result.count !== 1) {
+      return {
+        success: false,
+        error: "Nie znaleziono urządzenia.",
+      };
+    }
+
+    revalidatePath("/energia");
+
+    return { success: true };
+  } catch (error) {
+    console.error("setEnergyDeviceActive error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się zmienić statusu urządzenia.",
+    };
+  }
+}
+
+/**
+ * Pobieranie mapowań encji dla urządzenia.
+ */
+export async function getEnergyEntityMappings(deviceId: string) {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!deviceId?.trim()) {
+      return {
+        success: false,
+        error: "Nieprawidłowe urządzenie.",
+      };
+    }
+
+    const device = await prisma.energyDevice.findFirst({
+      where: {
+        id: deviceId,
+        familyId: context.familyId,
+      },
+      select: {
+        id: true,
+        category: true,
+      },
+    });
+
+    if (!device) {
+      return {
+        success: false,
+        error: "Nie znaleziono urządzenia.",
+      };
+    }
+
+    const mappings = await prisma.energyEntityMapping.findMany({
+      where: {
+        deviceId: device.id,
+      },
+      orderBy: {
+        createdAt: "asc",
+      },
+    });
+
+    return {
+      success: true,
+      deviceCategory: device.category,
+      metrics: getEnergyMetrics(device.category),
+      mappings,
+    };
+  } catch (error) {
+    console.error("getEnergyEntityMappings error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się pobrać mapowań encji.",
+    };
+  }
+}
+
+/**
+ * Dodawanie lub aktualizacja mapowania encji.
+ */
+export async function saveEnergyEntityMapping(
+  input: SaveEnergyEntityMappingInput,
+): Promise<ActionResult> {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!canManageEnergy(context.role)) {
+      return {
+        success: false,
+        error: "Nie masz uprawnień do zarządzania mapowaniami.",
+      };
+    }
+
+    if (
+      !input.deviceId?.trim() ||
+      !input.metricKey?.trim() ||
+      !input.entityId?.trim()
+    ) {
+      return {
+        success: false,
+        error: "Uzupełnij wszystkie wymagane dane.",
+      };
+    }
+
+    const entityId = input.entityId.trim().toLowerCase();
+
+    // Format encji Home Assistant: domain.object_id
+    if (entityId.length > 255 || !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entityId)) {
+      return {
+        success: false,
+        error: "Nieprawidłowy identyfikator encji Home Assistant.",
+      };
+    }
+
+    const device = await prisma.energyDevice.findFirst({
+      where: {
+        id: input.deviceId,
+        familyId: context.familyId,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        category: true,
+      },
+    });
+
+    if (!device) {
+      return {
+        success: false,
+        error: "Nie znaleziono aktywnego urządzenia.",
+      };
+    }
+
+    const metric = getEnergyMetric(device.category, input.metricKey);
+
+    if (!metric) {
+      return {
+        success: false,
+        error: "Nieprawidłowy parametr dla tego urządzenia.",
+      };
+    }
+
+    // Jedna encja nie może obsługiwać dwóch parametrów
+    // tego samego urządzenia.
+    const existingMapping = await prisma.energyEntityMapping.findFirst({
+      where: {
+        deviceId: device.id,
+        entityId,
+        metricKey: {
+          not: metric.key,
+        },
+      },
+    });
+
+    if (existingMapping) {
+      return {
+        success: false,
+        error: "Ta encja jest już przypisana do innego parametru.",
+      };
+    }
+
+    await prisma.energyEntityMapping.upsert({
+      where: {
+        deviceId_metricKey: {
+          deviceId: device.id,
+          metricKey: metric.key,
+        },
+      },
+      create: {
+        deviceId: device.id,
+        metricKey: metric.key,
+        entityId,
+        unit: metric.unit,
+      },
+      update: {
+        entityId,
+        unit: metric.unit,
+      },
+    });
+
+    revalidatePath("/energia");
+
+    return { success: true };
+  } catch (error) {
+    console.error("saveEnergyEntityMapping error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się zapisać mapowania encji.",
+    };
+  }
+}
+
+/**
+ * Usuwanie mapowania encji.
+ */
+export async function deleteEnergyEntityMapping(
+  mappingId: string,
+): Promise<ActionResult> {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!canManageEnergy(context.role)) {
+      return {
+        success: false,
+        error: "Nie masz uprawnień do usuwania mapowań.",
+      };
+    }
+
+    if (!mappingId?.trim()) {
+      return {
+        success: false,
+        error: "Nieprawidłowe mapowanie.",
+      };
+    }
+
+    const result = await prisma.energyEntityMapping.deleteMany({
+      where: {
+        id: mappingId,
+        device: {
+          familyId: context.familyId,
+        },
+      },
+    });
+
+    if (result.count !== 1) {
+      return {
+        success: false,
+        error: "Nie znaleziono mapowania.",
+      };
+    }
+
+    revalidatePath("/energia");
+
+    return { success: true };
+  } catch (error) {
+    console.error("deleteEnergyEntityMapping error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się usunąć mapowania.",
     };
   }
 }
