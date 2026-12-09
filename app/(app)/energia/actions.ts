@@ -1315,3 +1315,107 @@ export async function deleteEnergyEntityMapping(
     };
   }
 }
+
+type EnergyDeviceDashboardCategory = "SOLAR" | "HEATING";
+
+// Dane urządzenia i najnowsze pomiary dla podstrony energii.
+export async function getEnergyDeviceDashboard(
+  category: EnergyDeviceDashboardCategory,
+) {
+  try {
+    const context = await getFamilyContext();
+
+    if (!context) {
+      return {
+        success: false,
+        error: "Nie znaleziono członkostwa w rodzinie.",
+      };
+    }
+
+    if (!["SOLAR", "HEATING"].includes(category)) {
+      return {
+        success: false,
+        error: "Nieprawidłowa kategoria urządzenia.",
+      };
+    }
+
+    const [configuration, device] = await Promise.all([
+      prisma.energyConfiguration.findUnique({
+        where: {
+          familyId: context.familyId,
+        },
+        select: {
+          solarSource: true,
+          heatingSource: true,
+        },
+      }),
+
+      prisma.energyDevice.findFirst({
+        where: {
+          familyId: context.familyId,
+          category,
+          isActive: true,
+        },
+        select: {
+          id: true,
+          name: true,
+          manufacturer: true,
+          model: true,
+          isActive: true,
+          measurements: {
+            orderBy: {
+              recordedAt: "desc",
+            },
+            take: 100,
+            select: {
+              metricKey: true,
+              value: true,
+              unit: true,
+              recordedAt: true,
+            },
+          },
+        },
+      }),
+    ]);
+
+    const source =
+      category === "SOLAR"
+        ? (configuration?.solarSource ?? "NONE")
+        : (configuration?.heatingSource ?? "NONE");
+
+    const metrics = getEnergyMetrics(category).map((metric) => {
+      const measurement = device?.measurements.find(
+        (item) => item.metricKey === metric.key,
+      );
+
+      return {
+        ...metric,
+        value: measurement ? measurement.value.toNumber() : null,
+        unit: measurement?.unit ?? metric.unit,
+        recordedAt: measurement?.recordedAt.toISOString() ?? null,
+      };
+    });
+
+    return {
+      success: true,
+      source,
+      device: device
+        ? {
+            id: device.id,
+            name: device.name,
+            manufacturer: device.manufacturer,
+            model: device.model,
+            isActive: device.isActive,
+          }
+        : null,
+      metrics,
+    };
+  } catch (error) {
+    console.error("getEnergyDeviceDashboard error:", error);
+
+    return {
+      success: false,
+      error: "Nie udało się pobrać danych urządzenia.",
+    };
+  }
+}

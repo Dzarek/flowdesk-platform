@@ -6,20 +6,16 @@ import { useRouter } from "next/navigation";
 import {
   MdBolt,
   MdOutlineElectricBolt,
-  MdOutlineSolarPower,
-  MdThermostat,
   MdWaterDrop,
   MdSettings,
   MdClose,
   MdAdd,
-  MdCloudSync,
+  MdOutlineSolarPower,
 } from "react-icons/md";
 import { FaGripfire } from "react-icons/fa";
 import toast from "react-hot-toast";
 
 import type {
-  EnergyConfiguration,
-  EnergyIntegrationSource,
   MeterKind,
   UtilityMeterSummary,
   UtilityType,
@@ -30,17 +26,13 @@ import {
   updateMeterSettings,
 } from "@/app/(app)/energia/actions";
 
-import EnergyIntegrations from "@/components/energy/EnergyIntegrations";
-
 type EnergyPageContentProps = {
   initialData: {
     success: boolean;
     error?: string;
-    configuration?: EnergyConfiguration;
     meters?: UtilityMeterSummary[];
   };
 };
-
 const utilityLabels: Record<UtilityMeterSummary["type"], string> = {
   ELECTRICITY: "Prąd",
   GAS: "Gaz",
@@ -60,13 +52,8 @@ const meterKindLabels: Record<MeterKind, string> = {
   OTHER: "Inny",
 };
 
-const sourceLabels: Record<EnergyIntegrationSource, string> = {
-  NONE: "Brak instalacji / integracji",
-  HOME_ASSISTANT: "Home Assistant",
-};
-
 const inputClass =
-  "mt-2 w-full rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm text-[#263C35] outline-none transition focus:border-[#287969] focus:ring-2 focus:ring-[#287969]/10";
+  "mt-2 w-full rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm text-[#263C35] outline-none transition focus:border-[var(--greenText)] focus:ring-2 focus:ring-[var(--greenText)]/10";
 
 function formatNumber(value: number | null | undefined, decimals = 1) {
   if (value === null || value === undefined || !Number.isFinite(value)) {
@@ -194,11 +181,7 @@ export default function EnergyPageContent({
     WATER: true,
   });
 
-  if (
-    !initialData.success ||
-    !initialData.configuration ||
-    !initialData.meters
-  ) {
+  if (!initialData.success || !initialData.meters) {
     return (
       <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-6">
         <h2 className="text-xl font-extrabold text-[#19483D]">
@@ -212,7 +195,7 @@ export default function EnergyPageContent({
         <button
           type="button"
           onClick={() => router.refresh()}
-          className="mt-4 cursor-pointer rounded-xl bg-[#287969] px-5 py-3 text-sm font-bold text-white hover:bg-[#19483D]"
+          className="mt-4 cursor-pointer rounded-xl bg-[var(--greenText)] px-5 py-3 text-sm font-bold text-white hover:bg-[#19483D]"
         >
           Spróbuj ponownie
         </button>
@@ -220,7 +203,6 @@ export default function EnergyPageContent({
     );
   }
 
-  const configuration = initialData.configuration;
   const meters = initialData.meters;
 
   const editingMeter = meters.find((meter) => meter.id === editingMeterId);
@@ -313,41 +295,7 @@ export default function EnergyPageContent({
   );
 
   return (
-    <div className="space-y-8 pb-10">
-      {/* Nagłówek */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#F5F6EE] p-6 sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-[#E2EBD9]" />
-        <div className="pointer-events-none absolute -bottom-24 right-36 h-48 w-48 rounded-full bg-[#E2F0EB]" />
-
-        <div className="relative flex min-h-[230px] flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="z-10 max-w-2xl">
-            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#287969]">
-              <MdOutlineSolarPower size={21} />
-              <span>Inteligentny dom</span>
-            </div>
-
-            <h1 className="text-4xl font-extrabold tracking-tight text-[#19483D] sm:text-5xl">
-              Energia i media
-            </h1>
-
-            <p className="mt-4 max-w-3xl text-base leading-7 text-[#718078]">
-              Kontroluj ogrzewanie, produkcję energii i zużycie mediów.
-              Wszystkie najważniejsze informacje o Twoim domu w jednym miejscu.
-            </p>
-          </div>
-
-          <div className="z-10 flex shrink-0 flex-col items-center justify-center rounded-2xl bg-white p-6">
-            <p className="mb-2 text-sm font-medium uppercase text-[#839087]">
-              Szacowany koszt w tym miesiącu
-            </p>
-
-            <p className="text-2xl font-extrabold text-[#19483D]">
-              {formatCurrency(totalMonthlyCost)}
-            </p>
-          </div>
-        </div>
-      </section>
-
+    <div className="space-y-8 pb-10 px-2 xl:px-0">
       {/* Zbiorcze koszty mediów */}
       {utilityCosts.length > 0 && currentMonthReference && (
         <section>
@@ -385,7 +333,7 @@ export default function EnergyPageContent({
                 className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5"
               >
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
                     <Icon size={23} />
                   </div>
 
@@ -401,8 +349,8 @@ export default function EnergyPageContent({
               </div>
             ))}
 
-            <div className="rounded-2xl border border-[#287969]/20 bg-[#E2F0EB] p-5">
-              <p className="text-sm font-semibold text-[#287969]">
+            <div className="rounded-2xl border border-[var(--greenText)]/20 bg-[#E2F0EB] p-5">
+              <p className="text-sm font-semibold text-[var(--greenText)]">
                 Łączne koszty mediów
               </p>
 
@@ -410,7 +358,7 @@ export default function EnergyPageContent({
                 {formatCurrency(totalMonthlyCost)}
               </p>
 
-              <div className="mt-3 border-t border-[#287969]/15 pt-3">
+              <div className="mt-3 border-t border-[var(--greenText)]/15 pt-3">
                 <p className="text-xs text-[#718078]">
                   W porównaniu z poprzednim miesiącem
                 </p>
@@ -433,6 +381,411 @@ export default function EnergyPageContent({
         </section>
       )}
 
+      {/* Liczniki */}
+      <section>
+        <SectionHeading
+          title="Liczniki i koszty mediów"
+          description="Odczyty, zużycie i orientacyjne koszty bieżącego okresu."
+          icon={<MdWaterDrop size={23} />}
+        />
+
+        {utilityCosts.length === 0 ? (
+          <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-6 text-sm text-[#839087]">
+            Brak aktywnych liczników.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+            {utilityCosts.map((meter) => {
+              const Icon = utilityIcons[meter.type];
+
+              return (
+                <article
+                  key={meter.id}
+                  className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 transition hover:border-[#B7CFC2]"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
+                        <Icon size={25} />
+                      </div>
+
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-wide text-[#839087]">
+                          {utilityLabels[meter.type]}
+                        </p>
+
+                        <h3 className="mt-1 font-bold text-[#19483D]">
+                          {meter.name}
+                        </h3>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setEditingMeterId(meter.id)}
+                      aria-label={`Edytuj ustawienia licznika: ${meter.name}`}
+                      title="Ustawienia licznika"
+                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#839087] transition hover:bg-[#E2F0EB] hover:text-[var(--greenText)]"
+                    >
+                      <MdSettings size={21} />
+                    </button>
+                  </div>
+
+                  <div className="mt-5">
+                    <p className="text-sm text-[#839087]">
+                      Bieżący stan licznika
+                    </p>
+
+                    <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#19483D]">
+                      {meter.currentReading !== null
+                        ? `${formatNumber(meter.currentReading, 3)} ${meter.unit}`
+                        : "Brak odczytu"}
+                    </p>
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <div className="rounded-xl bg-[#F5F6EE] p-3">
+                      <p className="text-xs text-[#839087]">
+                        Od poprzedniego odczytu
+                      </p>
+
+                      <p className="mt-1 font-extrabold text-[#263C35]">
+                        {meter.monthlyUsage !== null
+                          ? `${formatNumber(meter.monthlyUsage, 3)} ${meter.unit}`
+                          : "Brak danych"}
+                      </p>
+                    </div>
+
+                    <div className="rounded-xl bg-[#F5F6EE] p-3">
+                      <p className="text-xs text-[#839087]">
+                        Koszt ostatniego okresu
+                      </p>
+
+                      <p className="mt-1 font-extrabold text-[var(--greenText)]">
+                        {formatCurrency(meter.totalCost)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-4 space-y-2 border-t border-[#DCE4D9] pt-4 text-sm">
+                    <DetailRow
+                      label="Poprzedni odczyt"
+                      value={
+                        meter.previousReading !== null
+                          ? `${formatNumber(meter.previousReading, 3)} ${meter.unit}`
+                          : "Brak danych"
+                      }
+                    />
+
+                    <DetailRow
+                      label="Koszt zmienny"
+                      value={formatCurrency(meter.variableCost)}
+                    />
+
+                    <DetailRow
+                      label="Opłaty stałe"
+                      value={formatCurrency(meter.fixedMonthlyCost)}
+                    />
+
+                    <DetailRow
+                      label="Data odczytu"
+                      value={formatReadingDate(meter.lastReadingDate)}
+                    />
+
+                    <DetailRow
+                      label="Rodzaj licznika"
+                      value={meterKindLabels[meter.kind]}
+                    />
+
+                    {meter.operator && (
+                      <DetailRow label="Operator" value={meter.operator} />
+                    )}
+                  </div>
+
+                  <div className="mt-5 space-y-2">
+                    <button
+                      type="button"
+                      onClick={() => setAddingReadingMeterId(meter.id)}
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#19483D]"
+                    >
+                      <MdAdd size={20} />
+                      Dodaj odczyt
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setExpandedHistory((current) => ({
+                          ...current,
+                          [meter.id]: !current[meter.id],
+                        }))
+                      }
+                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE4D9] px-4 py-3 text-sm font-bold text-[var(--greenText)] transition hover:bg-[#E2F0EB]"
+                    >
+                      {expandedHistory[meter.id]
+                        ? "Ukryj historię"
+                        : "Historia odczytów"}
+
+                      <span className="rounded-full bg-[#E2F0EB] px-2 py-0.5 text-xs">
+                        {Math.min(meter.readings.length, 10)}
+                      </span>
+
+                      <span>{expandedHistory[meter.id] ? "−" : "+"}</span>
+                    </button>
+                  </div>
+
+                  {expandedHistory[meter.id] && (
+                    <div className="mt-4 border-t border-[#DCE4D9] pt-4">
+                      <h4 className="mb-3 font-bold text-[#19483D]">
+                        Historia odczytów
+                      </h4>
+
+                      {meter.readings.length === 0 ? (
+                        <p className="rounded-xl bg-[#F5F6EE] p-4 text-sm text-[#839087]">
+                          Nie dodano jeszcze żadnych odczytów.
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          {meter.readings.slice(0, 10).map((reading, index) => {
+                            const olderReading = meter.readings[index + 1];
+
+                            const usage = olderReading
+                              ? reading.value - olderReading.value
+                              : null;
+
+                            return (
+                              <div
+                                key={reading.id}
+                                className="rounded-xl bg-[#F5F6EE] p-3"
+                              >
+                                <div className="flex flex-col xl:flex-row items-center xl:items-start justify-between gap-3">
+                                  <div>
+                                    <p className="text-xs text-center xl:text-left font-medium text-[#839087]">
+                                      {formatReadingDate(reading.readingDate)}
+                                    </p>
+
+                                    <p className="mt-1 font-extrabold text-[#19483D]">
+                                      {formatNumber(reading.value, 3)}{" "}
+                                      {meter.unit}
+                                    </p>
+                                  </div>
+
+                                  <div className="text-center xl:text-right">
+                                    <p className="text-xs text-[#839087]">
+                                      Zużycie od poprzedniego odczytu
+                                    </p>
+
+                                    <p className="mt-1 text-sm font-bold text-[var(--greenText)]">
+                                      {usage !== null
+                                        ? `${formatNumber(usage, 3)} ${meter.unit}`
+                                        : "—"}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {reading.note && (
+                                  <div className="mt-3 border-t border-[#DCE4D9] pt-2">
+                                    <p className="text-xs text-[#839087]">
+                                      Notatka
+                                    </p>
+
+                                    <p className="mt-1 whitespace-pre-wrap text-sm text-[#263C35]">
+                                      {reading.note}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                          {meter.readings.length > 10 && (
+                            <p className="pt-2 text-center text-xs text-[#839087]">
+                              Wyświetlono 10 najnowszych odczytów. Starsze
+                              odczyty są zachowane w historii rozliczeń.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+
+        <p className="mt-4 text-xs leading-5 text-[#839087]">
+          Koszty mają charakter poglądowy. Nie uwzględniają wszystkich możliwych
+          opłat taryfowych, dystrybucyjnych ani indywidualnych zasad rozliczania
+          fotowoltaiki.
+        </p>
+      </section>
+
+      {/* Rozliczenia miesięczne */}
+      {utilityCosts.length > 0 && (
+        <section>
+          <SectionHeading
+            title="Rozliczenia miesięczne"
+            description="Zużycie i szacowane koszty mediów w ujęciu miesięcznym."
+            icon={<MdOutlineElectricBolt size={23} />}
+          />
+
+          <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 sm:p-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 className="font-extrabold text-[#19483D]">
+                  Historia rozliczeń
+                </h3>
+                <p className="mt-1 text-sm text-[#839087]">
+                  Wybierz licznik, aby zobaczyć jego miesięczne zestawienie.
+                </p>
+              </div>
+
+              <select
+                value={monthlyMeter?.id ?? ""}
+                onChange={(event) =>
+                  setSelectedMonthlyMeterId(event.target.value)
+                }
+                className="w-full cursor-pointer rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm font-semibold text-[#19483D] outline-none focus:border-[var(--greenText)] sm:w-auto"
+              >
+                {utilityCosts.map((meter) => (
+                  <option key={meter.id} value={meter.id}>
+                    {meter.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {currentMonthSummary && (
+              <div className="mt-5 rounded-2xl bg-[#F5F6EE] p-4 sm:p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="font-bold capitalize text-[#19483D]">
+                    {formatMonth(
+                      currentMonthSummary.year,
+                      currentMonthSummary.month,
+                    )}
+                  </p>
+
+                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[var(--greenText)]">
+                    {currentMonthSummary.isEstimated
+                      ? "Dane szacowane"
+                      : "Dane rzeczywiste"}
+                  </span>
+                </div>
+
+                <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <div>
+                    <p className="text-xs text-[#839087]">Zużycie</p>
+                    <p className="mt-1 text-lg font-extrabold text-[#19483D]">
+                      {currentMonthSummary.usage !== null
+                        ? `${formatNumber(currentMonthSummary.usage, 3)} ${monthlyMeter?.unit}`
+                        : "—"}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-[#839087]">Koszt zmienny</p>
+                    <p className="mt-1 text-lg font-extrabold text-[#19483D]">
+                      {formatCurrency(currentMonthSummary.variableCost)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-[#839087]">Opłaty stałe</p>
+                    <p className="mt-1 text-lg font-extrabold text-[#19483D]">
+                      {formatCurrency(currentMonthSummary.fixedCost)}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs text-[#839087]">Koszt całkowity</p>
+                    <p className="mt-1 text-lg font-extrabold text-[var(--greenText)]">
+                      {formatCurrency(currentMonthSummary.totalCost)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-6">
+              <h4 className="mb-3 font-bold text-[#19483D]">
+                Historia miesięczna
+              </h4>
+
+              {monthlyHistory.length === 0 ? (
+                <p className="rounded-xl bg-[#F5F6EE] p-4 text-sm text-[#839087]">
+                  Brak danych do rozliczenia.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[650px] text-sm">
+                    <thead>
+                      <tr className="border-b border-[#DCE4D9] text-left text-xs text-[#839087]">
+                        <th className="px-3 py-3 font-semibold">Miesiąc</th>
+                        <th className="px-3 py-3 text-right font-semibold">
+                          Zużycie
+                        </th>
+                        <th className="px-3 py-3 text-right font-semibold">
+                          Koszt zmienny
+                        </th>
+                        <th className="px-3 py-3 text-right font-semibold">
+                          Opłaty stałe
+                        </th>
+                        <th className="px-3 py-3 text-right font-semibold">
+                          Razem
+                        </th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {[...monthlyHistory].reverse().map((item) => (
+                        <tr
+                          key={`${item.year}-${item.month}`}
+                          className="border-b border-[#EDF0E9] last:border-0"
+                        >
+                          <td className="px-3 py-4">
+                            <div className="font-semibold capitalize text-[#263C35]">
+                              {formatMonth(item.year, item.month)}
+                            </div>
+
+                            {item.isEstimated && (
+                              <span className="mt-1 inline-block text-xs text-[#B18A43]">
+                                Szacowane
+                              </span>
+                            )}
+                          </td>
+
+                          <td className="px-3 py-4 text-right font-semibold text-[#263C35]">
+                            {item.usage !== null
+                              ? `${formatNumber(item.usage, 3)} ${monthlyMeter?.unit}`
+                              : "—"}
+                          </td>
+
+                          <td className="px-3 py-4 text-right text-[#263C35]">
+                            {formatCurrency(item.variableCost)}
+                          </td>
+
+                          <td className="px-3 py-4 text-right text-[#263C35]">
+                            {formatCurrency(item.fixedCost)}
+                          </td>
+
+                          <td className="px-3 py-4 text-right font-bold text-[var(--greenText)]">
+                            {formatCurrency(item.totalCost)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+
+            <p className="mt-4 text-xs leading-5 text-[#839087]">
+              Wartości miesięczne mogą być szacowane na podstawie interpolacji
+              odczytów. Nie stanowią oficjalnego rozliczenia dostawcy mediów.
+            </p>
+          </div>
+        </section>
+      )}
       {/* Wykres kosztów miesięcznych */}
       <section>
         <SectionHeading
@@ -458,7 +811,7 @@ export default function EnergyPageContent({
                   {
                     type: "ELECTRICITY",
                     label: "Prąd",
-                    color: "#287969",
+                    color: "var(--greenText)",
                   },
                   {
                     type: "GAS",
@@ -508,7 +861,7 @@ export default function EnergyPageContent({
                 const segments = [
                   {
                     value: item.electricity,
-                    color: "#287969",
+                    color: "var(--greenText)",
                     label: "Prąd",
                   },
                   {
@@ -592,467 +945,6 @@ export default function EnergyPageContent({
           </p>
         </div>
       </section>
-
-      {/* Ogrzewanie */}
-      <section>
-        <SectionHeading
-          title="Ogrzewanie"
-          description="Konfiguracja źródła danych dotyczących ogrzewania."
-          icon={<MdThermostat size={23} />}
-        />
-
-        <IntegrationCard
-          title="System ogrzewania"
-          description="Dane o temperaturze i pracy kotła."
-          source={configuration.heatingSource}
-          icon={<MdThermostat size={28} />}
-        />
-      </section>
-
-      {/* Fotowoltaika */}
-      <section>
-        <SectionHeading
-          title="Fotowoltaika i energia"
-          description="Konfiguracja źródła danych instalacji fotowoltaicznej."
-          icon={<MdOutlineSolarPower size={23} />}
-        />
-
-        <IntegrationCard
-          title="Instalacja fotowoltaiczna"
-          description="Produkcja energii, pobór z sieci i oddawanie energii."
-          source={configuration.solarSource}
-          icon={<MdOutlineSolarPower size={28} />}
-        />
-      </section>
-
-      {/* Liczniki */}
-      <section>
-        <SectionHeading
-          title="Liczniki i koszty mediów"
-          description="Odczyty, zużycie i orientacyjne koszty bieżącego okresu."
-          icon={<MdWaterDrop size={23} />}
-        />
-
-        <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-[#839087]">Szacowany koszt łącznie</p>
-
-          <p className="text-2xl font-extrabold text-[#19483D]">
-            {formatCurrency(totalMonthlyCost)}
-            <span className="ml-2 text-xs font-medium text-[#839087]">
-              / miesiąc
-            </span>
-          </p>
-        </div>
-
-        {utilityCosts.length === 0 ? (
-          <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-6 text-sm text-[#839087]">
-            Brak aktywnych liczników.
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            {utilityCosts.map((meter) => {
-              const Icon = utilityIcons[meter.type];
-
-              return (
-                <article
-                  key={meter.id}
-                  className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 transition hover:border-[#B7CFC2]"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-center gap-3">
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
-                        <Icon size={25} />
-                      </div>
-
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-wide text-[#839087]">
-                          {utilityLabels[meter.type]}
-                        </p>
-
-                        <h3 className="mt-1 font-bold text-[#19483D]">
-                          {meter.name}
-                        </h3>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => setEditingMeterId(meter.id)}
-                      aria-label={`Edytuj ustawienia licznika: ${meter.name}`}
-                      title="Ustawienia licznika"
-                      className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl text-[#839087] transition hover:bg-[#E2F0EB] hover:text-[#287969]"
-                    >
-                      <MdSettings size={21} />
-                    </button>
-                  </div>
-
-                  <div className="mt-5">
-                    <p className="text-sm text-[#839087]">
-                      Bieżący stan licznika
-                    </p>
-
-                    <p className="mt-1 text-3xl font-extrabold tracking-tight text-[#19483D]">
-                      {meter.currentReading !== null
-                        ? `${formatNumber(meter.currentReading, 3)} ${meter.unit}`
-                        : "Brak odczytu"}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl bg-[#F5F6EE] p-3">
-                      <p className="text-xs text-[#839087]">
-                        Od poprzedniego odczytu
-                      </p>
-
-                      <p className="mt-1 font-extrabold text-[#263C35]">
-                        {meter.monthlyUsage !== null
-                          ? `${formatNumber(meter.monthlyUsage, 3)} ${meter.unit}`
-                          : "Brak danych"}
-                      </p>
-                    </div>
-
-                    <div className="rounded-xl bg-[#F5F6EE] p-3">
-                      <p className="text-xs text-[#839087]">
-                        Koszt ostatniego okresu
-                      </p>
-
-                      <p className="mt-1 font-extrabold text-[#287969]">
-                        {formatCurrency(meter.totalCost)}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="mt-4 space-y-2 border-t border-[#DCE4D9] pt-4 text-sm">
-                    <DetailRow
-                      label="Poprzedni odczyt"
-                      value={
-                        meter.previousReading !== null
-                          ? `${formatNumber(meter.previousReading, 3)} ${meter.unit}`
-                          : "Brak danych"
-                      }
-                    />
-
-                    <DetailRow
-                      label="Koszt zmienny"
-                      value={formatCurrency(meter.variableCost)}
-                    />
-
-                    <DetailRow
-                      label="Opłaty stałe"
-                      value={formatCurrency(meter.fixedMonthlyCost)}
-                    />
-
-                    <DetailRow
-                      label="Data odczytu"
-                      value={formatReadingDate(meter.lastReadingDate)}
-                    />
-
-                    <DetailRow
-                      label="Rodzaj licznika"
-                      value={meterKindLabels[meter.kind]}
-                    />
-
-                    {meter.operator && (
-                      <DetailRow label="Operator" value={meter.operator} />
-                    )}
-                  </div>
-
-                  <div className="mt-5 space-y-2">
-                    <button
-                      type="button"
-                      onClick={() => setAddingReadingMeterId(meter.id)}
-                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#19483D]"
-                    >
-                      <MdAdd size={20} />
-                      Dodaj odczyt
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setExpandedHistory((current) => ({
-                          ...current,
-                          [meter.id]: !current[meter.id],
-                        }))
-                      }
-                      className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE4D9] px-4 py-3 text-sm font-bold text-[#287969] transition hover:bg-[#E2F0EB]"
-                    >
-                      {expandedHistory[meter.id]
-                        ? "Ukryj historię"
-                        : "Historia odczytów"}
-
-                      <span className="rounded-full bg-[#E2F0EB] px-2 py-0.5 text-xs">
-                        {Math.min(meter.readings.length, 10)}
-                      </span>
-
-                      <span>{expandedHistory[meter.id] ? "−" : "+"}</span>
-                    </button>
-                  </div>
-
-                  {expandedHistory[meter.id] && (
-                    <div className="mt-4 border-t border-[#DCE4D9] pt-4">
-                      <h4 className="mb-3 font-bold text-[#19483D]">
-                        Historia odczytów
-                      </h4>
-
-                      {meter.readings.length === 0 ? (
-                        <p className="rounded-xl bg-[#F5F6EE] p-4 text-sm text-[#839087]">
-                          Nie dodano jeszcze żadnych odczytów.
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          {meter.readings.slice(0, 10).map((reading, index) => {
-                            const olderReading = meter.readings[index + 1];
-
-                            const usage = olderReading
-                              ? reading.value - olderReading.value
-                              : null;
-
-                            return (
-                              <div
-                                key={reading.id}
-                                className="rounded-xl bg-[#F5F6EE] p-3"
-                              >
-                                <div className="flex items-start justify-between gap-3">
-                                  <div>
-                                    <p className="text-xs font-medium text-[#839087]">
-                                      {formatReadingDate(reading.readingDate)}
-                                    </p>
-
-                                    <p className="mt-1 font-extrabold text-[#19483D]">
-                                      {formatNumber(reading.value, 3)}{" "}
-                                      {meter.unit}
-                                    </p>
-                                  </div>
-
-                                  <div className="text-right">
-                                    <p className="text-xs text-[#839087]">
-                                      Zużycie od poprzedniego odczytu
-                                    </p>
-
-                                    <p className="mt-1 text-sm font-bold text-[#287969]">
-                                      {usage !== null
-                                        ? `${formatNumber(usage, 3)} ${meter.unit}`
-                                        : "—"}
-                                    </p>
-                                  </div>
-                                </div>
-
-                                {reading.note && (
-                                  <div className="mt-3 border-t border-[#DCE4D9] pt-2">
-                                    <p className="text-xs text-[#839087]">
-                                      Notatka
-                                    </p>
-
-                                    <p className="mt-1 whitespace-pre-wrap text-sm text-[#263C35]">
-                                      {reading.note}
-                                    </p>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
-                          {meter.readings.length > 10 && (
-                            <p className="pt-2 text-center text-xs text-[#839087]">
-                              Wyświetlono 10 najnowszych odczytów. Starsze
-                              odczyty są zachowane w historii rozliczeń.
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </article>
-              );
-            })}
-          </div>
-        )}
-
-        <p className="mt-4 text-xs leading-5 text-[#839087]">
-          Koszty mają charakter poglądowy. Nie uwzględniają wszystkich możliwych
-          opłat taryfowych, dystrybucyjnych ani indywidualnych zasad rozliczania
-          fotowoltaiki.
-        </p>
-      </section>
-
-      {/* Rozliczenia miesięczne */}
-      {utilityCosts.length > 0 && (
-        <section>
-          <SectionHeading
-            title="Rozliczenia miesięczne"
-            description="Zużycie i szacowane koszty mediów w ujęciu miesięcznym."
-            icon={<MdOutlineElectricBolt size={23} />}
-          />
-
-          <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 sm:p-6">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h3 className="font-extrabold text-[#19483D]">
-                  Historia rozliczeń
-                </h3>
-                <p className="mt-1 text-sm text-[#839087]">
-                  Wybierz licznik, aby zobaczyć jego miesięczne zestawienie.
-                </p>
-              </div>
-
-              <select
-                value={monthlyMeter?.id ?? ""}
-                onChange={(event) =>
-                  setSelectedMonthlyMeterId(event.target.value)
-                }
-                className="w-full cursor-pointer rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm font-semibold text-[#19483D] outline-none focus:border-[#287969] sm:w-auto"
-              >
-                {utilityCosts.map((meter) => (
-                  <option key={meter.id} value={meter.id}>
-                    {meter.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {currentMonthSummary && (
-              <div className="mt-5 rounded-2xl bg-[#F5F6EE] p-4 sm:p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="font-bold capitalize text-[#19483D]">
-                    {formatMonth(
-                      currentMonthSummary.year,
-                      currentMonthSummary.month,
-                    )}
-                  </p>
-
-                  <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-[#287969]">
-                    {currentMonthSummary.isEstimated
-                      ? "Dane szacowane"
-                      : "Dane rzeczywiste"}
-                  </span>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
-                  <div>
-                    <p className="text-xs text-[#839087]">Zużycie</p>
-                    <p className="mt-1 text-lg font-extrabold text-[#19483D]">
-                      {currentMonthSummary.usage !== null
-                        ? `${formatNumber(currentMonthSummary.usage, 3)} ${monthlyMeter?.unit}`
-                        : "—"}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-[#839087]">Koszt zmienny</p>
-                    <p className="mt-1 text-lg font-extrabold text-[#19483D]">
-                      {formatCurrency(currentMonthSummary.variableCost)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-[#839087]">Opłaty stałe</p>
-                    <p className="mt-1 text-lg font-extrabold text-[#19483D]">
-                      {formatCurrency(currentMonthSummary.fixedCost)}
-                    </p>
-                  </div>
-
-                  <div>
-                    <p className="text-xs text-[#839087]">Koszt całkowity</p>
-                    <p className="mt-1 text-lg font-extrabold text-[#287969]">
-                      {formatCurrency(currentMonthSummary.totalCost)}
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            <div className="mt-6">
-              <h4 className="mb-3 font-bold text-[#19483D]">
-                Historia miesięczna
-              </h4>
-
-              {monthlyHistory.length === 0 ? (
-                <p className="rounded-xl bg-[#F5F6EE] p-4 text-sm text-[#839087]">
-                  Brak danych do rozliczenia.
-                </p>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[650px] text-sm">
-                    <thead>
-                      <tr className="border-b border-[#DCE4D9] text-left text-xs text-[#839087]">
-                        <th className="px-3 py-3 font-semibold">Miesiąc</th>
-                        <th className="px-3 py-3 text-right font-semibold">
-                          Zużycie
-                        </th>
-                        <th className="px-3 py-3 text-right font-semibold">
-                          Koszt zmienny
-                        </th>
-                        <th className="px-3 py-3 text-right font-semibold">
-                          Opłaty stałe
-                        </th>
-                        <th className="px-3 py-3 text-right font-semibold">
-                          Razem
-                        </th>
-                      </tr>
-                    </thead>
-
-                    <tbody>
-                      {[...monthlyHistory].reverse().map((item) => (
-                        <tr
-                          key={`${item.year}-${item.month}`}
-                          className="border-b border-[#EDF0E9] last:border-0"
-                        >
-                          <td className="px-3 py-4">
-                            <div className="font-semibold capitalize text-[#263C35]">
-                              {formatMonth(item.year, item.month)}
-                            </div>
-
-                            {item.isEstimated && (
-                              <span className="mt-1 inline-block text-xs text-[#B18A43]">
-                                Szacowane
-                              </span>
-                            )}
-                          </td>
-
-                          <td className="px-3 py-4 text-right font-semibold text-[#263C35]">
-                            {item.usage !== null
-                              ? `${formatNumber(item.usage, 3)} ${monthlyMeter?.unit}`
-                              : "—"}
-                          </td>
-
-                          <td className="px-3 py-4 text-right text-[#263C35]">
-                            {formatCurrency(item.variableCost)}
-                          </td>
-
-                          <td className="px-3 py-4 text-right text-[#263C35]">
-                            {formatCurrency(item.fixedCost)}
-                          </td>
-
-                          <td className="px-3 py-4 text-right font-bold text-[#287969]">
-                            {formatCurrency(item.totalCost)}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-
-            <p className="mt-4 text-xs leading-5 text-[#839087]">
-              Wartości miesięczne mogą być szacowane na podstawie interpolacji
-              odczytów. Nie stanowią oficjalnego rozliczenia dostawcy mediów.
-            </p>
-          </div>
-        </section>
-      )}
-
-      {/* Integracja Home Assistant */}
-      <section>
-        <SectionHeading
-          title="Integracja Home Assistant"
-          description="Połącz system inteligentnego domu i skonfiguruj źródła pomiarów."
-          icon={<MdCloudSync size={23} />}
-        />
-
-        <EnergyIntegrations />
-      </section>
-
       {/* Modale */}
       {editingMeter && (
         <MeterSettingsModal
@@ -1094,7 +986,7 @@ function SectionHeading({
 }) {
   return (
     <div className="mb-4 flex items-start gap-3">
-      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
+      <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
         {icon}
       </div>
 
@@ -1102,65 +994,6 @@ function SectionHeading({
         <h2 className="text-xl font-extrabold text-[#19483D]">{title}</h2>
 
         <p className="mt-1 text-sm text-[#839087]">{description}</p>
-      </div>
-    </div>
-  );
-}
-
-function IntegrationCard({
-  title,
-  description,
-  source,
-  icon,
-}: {
-  title: string;
-  description: string;
-  source: EnergyIntegrationSource;
-  icon: ReactNode;
-}) {
-  const isConfigured = source !== "NONE";
-
-  return (
-    <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
-            {icon}
-          </div>
-
-          <div>
-            <h3 className="font-extrabold text-[#19483D]">{title}</h3>
-
-            <p className="mt-1 text-sm text-[#839087]">{description}</p>
-          </div>
-        </div>
-
-        <span
-          className={`inline-flex w-fit items-center gap-2 rounded-full px-3 py-2 text-xs font-bold ${
-            isConfigured
-              ? "bg-[#E2F0EB] text-[#287969]"
-              : "bg-[#F5F6EE] text-[#839087]"
-          }`}
-        >
-          <span className="h-2 w-2 rounded-full bg-current" />
-          {isConfigured ? "Źródło wybrane" : "Nie skonfigurowano"}
-        </span>
-      </div>
-
-      <div className="mt-5 rounded-xl bg-[#F5F6EE] p-4">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#839087]">
-          Źródło danych
-        </p>
-
-        <p className="mt-1 font-bold text-[#19483D]">{sourceLabels[source]}</p>
-
-        <p className="mt-2 text-sm leading-6 text-[#839087]">
-          {source === "NONE"
-            ? "Nie wybrano źródła danych. Moduł nie wyświetla obecnie pomiarów tej instalacji."
-            : source === "HOME_ASSISTANT"
-              ? "Wybrano Home Assistant. Dane pomiarowe pojawią się po skonfigurowaniu integracji."
-              : "Wybrano API dostawcy. Dane pomiarowe pojawią się po skonfigurowaniu połączenia."}
-        </p>
       </div>
     </div>
   );
@@ -1504,7 +1337,7 @@ function ModalWrapper({
       >
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold text-[#287969]">
+            <p className="text-sm font-semibold text-[var(--greenText)]">
               Energia i media
             </p>
 
@@ -1554,7 +1387,7 @@ function ModalActions({
       <button
         type="submit"
         disabled={saving || disabled}
-        className="cursor-pointer rounded-xl bg-[#287969] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
+        className="cursor-pointer rounded-xl bg-[var(--greenText)] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
       >
         {saving ? "Zapisywanie..." : submitLabel}
       </button>

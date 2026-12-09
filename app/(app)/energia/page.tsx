@@ -1,8 +1,5 @@
-import EnergyPageContent from "@/components/energy/EnergyPageContent";
-import { getEnergyData } from "./actions";
+import { redirect } from "next/navigation";
 
-export default async function EnergiaPage() {
-  const energyData = await getEnergyData();
-
-  return <EnergyPageContent initialData={energyData} />;
+export default function EnergiaPage() {
+  redirect("/energia/liczniki");
 }

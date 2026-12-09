@@ -336,7 +336,7 @@ export default function ContactsPageContent({
           <div className="relative h-[90%] xl:h-[80%] lg:block ml-auto order-2 xl:order-3">
             <Image
               src="/images/contactsHeader.svg"
-              alt="Energia i instalacje domowe"
+              alt="Kontakty rodzinne"
               width={400}
               height={400}
               priority
