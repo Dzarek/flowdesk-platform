@@ -88,7 +88,7 @@ const categoryLabels: Record<DeviceCategory, string> = {
 };
 
 const inputClass =
-  "mt-2 w-full rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm text-[#263C35] outline-none transition focus:border-[#287969] focus:ring-2 focus:ring-[#287969]/10";
+  "mt-2 w-full rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm text-[#263C35] outline-none transition focus:border-[var(--greenText)] focus:ring-2 focus:ring-[var(--greenText)]/10";
 
 function formatDate(value: string | null | undefined) {
   if (!value) return "Jeszcze nie przesłano danych";
@@ -298,12 +298,12 @@ export default function EnergyIntegrations() {
   }
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 ">
       {/* Połączenie Home Assistant */}
       <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 sm:p-6">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start gap-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
               <MdCloudSync size={26} />
             </div>
 
@@ -323,7 +323,7 @@ export default function EnergyIntegrations() {
             type="button"
             onClick={() => loadData(true)}
             disabled={refreshing}
-            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE4D9] px-4 py-2.5 text-sm font-bold text-[#287969] transition hover:bg-[#E2F0EB] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#DCE4D9] px-4 py-2.5 text-sm font-bold text-[var(--greenText)] transition hover:bg-[#E2F0EB] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <MdRefresh size={18} className={refreshing ? "animate-spin" : ""} />
             Odśwież
@@ -340,7 +340,9 @@ export default function EnergyIntegrations() {
               <div className="mt-2 flex items-center gap-2">
                 <span
                   className={`h-2.5 w-2.5 rounded-full ${
-                    connection?.connected ? "bg-[#287969]" : "bg-[#B7BDB7]"
+                    connection?.connected
+                      ? "bg-[var(--greenText)]"
+                      : "bg-[#B7BDB7]"
                   }`}
                 />
 
@@ -353,7 +355,7 @@ export default function EnergyIntegrations() {
             </div>
 
             {connection?.connected && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#E2F0EB] px-3 py-1.5 text-xs font-bold text-[#287969]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#E2F0EB] px-3 py-1.5 text-xs font-bold text-[var(--greenText)]">
                 <MdCheckCircle size={16} />
                 Skonfigurowano
               </span>
@@ -385,7 +387,7 @@ export default function EnergyIntegrations() {
             type="button"
             onClick={handleGenerateToken}
             disabled={generatingToken}
-            className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <MdRefresh size={19} />
             {generatingToken
@@ -398,7 +400,7 @@ export default function EnergyIntegrations() {
 
         {token && (
           <div className="mt-5 rounded-xl border border-[#B7CFC2] bg-white p-4">
-            <div className="flex items-center gap-2 text-sm font-bold text-[#287969]">
+            <div className="flex items-center gap-2 text-sm font-bold text-[var(--greenText)]">
               <MdCheckCircle size={19} />
               Nowy token — skopiuj go teraz
             </div>
@@ -414,7 +416,7 @@ export default function EnergyIntegrations() {
               <button
                 type="button"
                 onClick={handleCopyToken}
-                className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-3 text-sm font-bold text-white hover:bg-[#19483D]"
+                className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-4 py-3 text-sm font-bold text-white hover:bg-[#19483D]"
               >
                 <MdContentCopy size={18} />
                 Kopiuj
@@ -442,7 +444,7 @@ export default function EnergyIntegrations() {
 
       {/* Urządzenia */}
       <div className="rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-5 sm:p-6">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between ">
           <div>
             <h3 className="font-extrabold text-[#19483D]">
               Urządzenia energetyczne
@@ -454,7 +456,10 @@ export default function EnergyIntegrations() {
             </p>
           </div>
 
-          <MdSensors size={25} className="text-[#287969]" />
+          <MdSensors
+            size={25}
+            className="text-[var(--greenText)] hidden xl:block"
+          />
         </div>
 
         <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -475,7 +480,7 @@ export default function EnergyIntegrations() {
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-bold ${
                         device.isActive
-                          ? "bg-[#E2F0EB] text-[#287969]"
+                          ? "bg-[#E2F0EB] text-[var(--greenText)]"
                           : "bg-[#F5F6EE] text-[#839087]"
                       }`}
                     >
@@ -516,7 +521,7 @@ export default function EnergyIntegrations() {
                       <button
                         type="button"
                         onClick={() => setSelectedDeviceId(device.id)}
-                        className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#287969] px-3 py-2.5 text-sm font-bold text-white hover:bg-[#19483D]"
+                        className="flex flex-1 cursor-pointer items-center justify-center gap-2 rounded-lg bg-[var(--greenText)] px-3 py-2.5 text-sm font-bold text-white hover:bg-[#19483D]"
                       >
                         <MdLink size={18} />
                         Mapuj encje
@@ -526,7 +531,7 @@ export default function EnergyIntegrations() {
                         type="button"
                         onClick={() => setEditingDevice(device)}
                         aria-label="Edytuj urządzenie"
-                        className="flex cursor-pointer items-center justify-center rounded-lg border border-[#DCE4D9] px-3 py-2.5 text-[#287969] hover:bg-[#E2F0EB]"
+                        className="flex cursor-pointer items-center justify-center rounded-lg border border-[#DCE4D9] px-3 py-2.5 text-[var(--greenText)] hover:bg-[#E2F0EB]"
                       >
                         <MdEdit size={19} />
                       </button>
@@ -540,7 +545,7 @@ export default function EnergyIntegrations() {
                             ? "Wyłącz urządzenie"
                             : "Aktywuj urządzenie"
                         }
-                        className="flex cursor-pointer items-center justify-center rounded-lg border border-[#DCE4D9] px-3 py-2.5 text-[#287969] hover:bg-[#E2F0EB] disabled:cursor-not-allowed disabled:opacity-50"
+                        className="flex cursor-pointer items-center justify-center rounded-lg border border-[#DCE4D9] px-3 py-2.5 text-[var(--greenText)] hover:bg-[#E2F0EB] disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {device.isActive ? (
                           <MdToggleOn size={21} />
@@ -559,7 +564,7 @@ export default function EnergyIntegrations() {
                     <button
                       type="button"
                       onClick={() => setAddingCategory(category)}
-                      className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B7CFC2] px-3 py-3 text-sm font-bold text-[#287969] transition hover:bg-[#E2F0EB]"
+                      className="mt-4 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-[#B7CFC2] px-3 py-3 text-sm font-bold text-[var(--greenText)] transition hover:bg-[#E2F0EB]"
                     >
                       <MdAdd size={19} />
                       Dodaj urządzenie
@@ -623,7 +628,7 @@ function DeviceForm({
           </p>
         </div>
 
-        <MdSettings size={23} className="text-[#287969]" />
+        <MdSettings size={23} className="text-[var(--greenText)]" />
       </div>
 
       <form onSubmit={onSubmit} className="mt-5 space-y-4">
@@ -681,7 +686,7 @@ function DeviceForm({
           <button
             type="submit"
             disabled={saving}
-            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-5 py-3 text-sm font-bold text-white hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
+            className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-5 py-3 text-sm font-bold text-white hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
           >
             <MdSave size={18} />
             {saving ? "Zapisywanie..." : "Zapisz urządzenie"}
@@ -833,7 +838,7 @@ function EnergyMappingPanel({
         <p className="mt-1 text-sm leading-6 text-[#839087]">
           W Home Assistant otwórz Narzędzia deweloperskie → Stany. Skopiuj
           identyfikator encji, np.{" "}
-          <code className="rounded bg-white px-1.5 py-0.5 text-[#287969]">
+          <code className="rounded bg-white px-1.5 py-0.5 text-[var(--greenText)]">
             sensor.energy_today
           </code>
           . Wprowadź go przy odpowiednim parametrze.
@@ -863,7 +868,7 @@ function EnergyMappingPanel({
                     </p>
                   </div>
 
-                  <span className="w-fit rounded-full bg-[#E2F0EB] px-3 py-1 text-xs font-bold text-[#287969]">
+                  <span className="w-fit rounded-full bg-[#E2F0EB] px-3 py-1 text-xs font-bold text-[var(--greenText)]">
                     {metric.unit}
                   </span>
                 </div>
@@ -880,14 +885,14 @@ function EnergyMappingPanel({
                     }
                     placeholder="Np. sensor.energy_today"
                     maxLength={255}
-                    className="min-w-0 flex-1 rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm text-[#263C35] outline-none focus:border-[#287969]"
+                    className="min-w-0 flex-1 rounded-xl border border-[#DCE4D9] bg-[#FEFEFA] px-4 py-3 text-sm text-[#263C35] outline-none focus:border-[var(--greenText)]"
                   />
 
                   <button
                     type="button"
                     onClick={() => handleSave(metric)}
                     disabled={savingKey === metric.key}
-                    className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-3 text-sm font-bold text-white hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-4 py-3 text-sm font-bold text-white hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <MdSave size={18} />
                     {savingKey === metric.key
@@ -905,7 +910,7 @@ function EnergyMappingPanel({
                         Aktualnie przypisana encja
                       </p>
 
-                      <p className="mt-1 break-all font-mono text-sm font-semibold text-[#287969]">
+                      <p className="mt-1 break-all font-mono text-sm font-semibold text-[var(--greenText)]">
                         {mapping.entityId}
                       </p>
                     </div>

@@ -269,14 +269,16 @@ export async function POST(request: NextRequest) {
         });
       }
 
-      await tx.homeAssistantConnection.update({
-        where: {
-          id: connection.id,
-        },
-        data: {
-          lastSeenAt: new Date(),
-        },
-      });
+      if (recordsToSave.length > 0) {
+        await tx.homeAssistantConnection.update({
+          where: {
+            id: connection.id,
+          },
+          data: {
+            lastSeenAt: new Date(),
+          },
+        });
+      }
     });
 
     const saved = recordsToSave.length;

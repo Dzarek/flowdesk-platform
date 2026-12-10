@@ -54,10 +54,10 @@ export default function EnergyDeviceDashboard({ category, data }: Props) {
     .map((metric) => metric.recordedAt as string)
     .sort((a, b) => new Date(b).getTime() - new Date(a).getTime())[0];
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 py-5 px-2 xl:py-0 xl:px-0">
       {/* Nagłówek */}
       <div className="flex items-start gap-4">
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#E2F0EB] text-[#287969]">
+        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#E2F0EB] text-[var(--greenText)]">
           <Icon size={30} />
         </div>
 
@@ -89,7 +89,7 @@ export default function EnergyDeviceDashboard({ category, data }: Props) {
 
               <Link
                 href="/energia/integracje"
-                className="mt-4 inline-flex cursor-pointer items-center rounded-xl bg-[#287969] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#205F53]"
+                className="mt-4 inline-flex cursor-pointer items-center rounded-xl bg-[var(--greenText)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#205F53]"
               >
                 Przejdź do integracji
               </Link>
@@ -112,14 +112,17 @@ export default function EnergyDeviceDashboard({ category, data }: Props) {
                 </p>
               </div>
 
-              <span className="rounded-full bg-[#E2F0EB] px-3 py-1.5 text-xs font-semibold text-[#287969]">
+              <span className="rounded-full bg-[#E2F0EB] px-3 py-1.5 text-xs font-semibold text-[var(--greenText)]">
                 Integracja wybrana
               </span>
             </div>
 
             {data.device ? (
               <div className="mt-5 flex items-center gap-3 border-t border-[#E8EDE6] pt-5">
-                <MdOutlineDevicesOther size={24} className="text-[#287969]" />
+                <MdOutlineDevicesOther
+                  size={24}
+                  className="text-[var(--greenText)]"
+                />
 
                 <div>
                   <p className="font-semibold text-[#19483D]">
@@ -143,7 +146,7 @@ export default function EnergyDeviceDashboard({ category, data }: Props) {
 
           {/* Pomiary */}
           <div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="mb-4 flex flex-wrap items-center justify-center xl:justify-between gap-2">
               <h2 className="text-lg font-bold text-[#19483D]">
                 Parametry urządzenia
               </h2>
@@ -202,7 +205,7 @@ export default function EnergyDeviceDashboard({ category, data }: Props) {
             {!data.device && (
               <Link
                 href="/energia/integracje"
-                className="mt-5 inline-flex cursor-pointer items-center rounded-xl bg-[#287969] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#205F53]"
+                className="mt-5 inline-flex cursor-pointer items-center rounded-xl bg-[var(--greenText)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#205F53]"
               >
                 Skonfiguruj urządzenie
               </Link>
@@ -211,7 +214,7 @@ export default function EnergyDeviceDashboard({ category, data }: Props) {
             {data.device && (
               <Link
                 href="/energia/integracje"
-                className="mt-5 inline-flex cursor-pointer items-center rounded-xl border border-[#DCE4D9] px-4 py-2.5 text-sm font-semibold text-[#287969] transition hover:bg-[#E2F0EB]"
+                className="mt-5 inline-flex cursor-pointer items-center rounded-xl border border-[#DCE4D9] px-4 py-2.5 text-sm font-semibold text-[var(--greenText)] transition hover:bg-[#E2F0EB]"
               >
                 Zarządzaj integracją
               </Link>
