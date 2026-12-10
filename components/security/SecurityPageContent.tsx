@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   MdAdd,
   MdCameraAlt,
@@ -28,17 +28,19 @@ import {
   mockAlarm,
   mockCameras,
   mockSecurityEvents,
-  mockSensors,
 } from "@/lib/security/mock-data";
 
 import type {
   SecurityCamera,
+  SecurityDevice,
   SecurityDeviceStatus,
   SecurityEvent,
   SecuritySensor,
   SecuritySensorType,
 } from "@/lib/security/types";
 import Image from "next/image";
+import { getSecurityData } from "@/app/(app)/bezpieczenstwo/actions";
+import SecurityDeviceModal from "@/components/security/SecurityDeviceModal";
 
 const statusConfig: Record<
   SecurityDeviceStatus,
@@ -53,7 +55,7 @@ const statusConfig: Record<
     className: "bg-[#FBE9E5] text-[#B34D3D]",
   },
   WARNING: {
-    label: "Wymaga uwagi",
+    label: "Brak potwierdzenia",
     className: "bg-[#FFF0D6] text-[#96661B]",
   },
 };
@@ -78,10 +80,103 @@ const formatTime = (value: string) =>
     minute: "2-digit",
   }).format(new Date(value));
 
+const sensorTypes: SecuritySensorType[] = [
+  "GAS",
+  "WATER",
+  "SMOKE",
+  "CO",
+  "MOTION",
+  "DOOR",
+];
+
+function getLatestMeasurement(device: SecurityDevice, type: string) {
+  return (
+    device.measurements.find((measurement) => measurement.type === type) ?? null
+  );
+}
+
+function isSensorTriggered(value: string | null) {
+  if (!value) return false;
+
+  const normalized = value.trim().toLowerCase();
+
+  return [
+    "on",
+    "true",
+    "1",
+    "detected",
+    "alarm",
+    "smoke",
+    "dym",
+    "wykryto",
+    "wykryty",
+  ].includes(normalized);
+}
+
+function mapSecurityDeviceToSensor(
+  device: SecurityDevice,
+): SecuritySensor | null {
+  if (!sensorTypes.includes(device.type as SecuritySensorType)) {
+    return null;
+  }
+
+  const detectionMeasurementType = {
+    SMOKE: "SMOKE_DETECTED",
+    GAS: "GAS_DETECTED",
+    CO: "CO_DETECTED",
+    WATER: "WATER_DETECTED",
+    MOTION: "MOTION_DETECTED",
+    DOOR: "DOOR_OPEN",
+  }[device.type as SecuritySensorType];
+
+  const detection = getLatestMeasurement(device, detectionMeasurementType);
+
+  const batteryLevel = getLatestMeasurement(device, "BATTERY_LEVEL");
+
+  const batteryStatus = getLatestMeasurement(device, "BATTERY_STATUS");
+
+  const latestMeasurement = device.measurements.reduce<
+    (typeof device.measurements)[number] | null
+  >((latest, measurement) => {
+    if (
+      !latest ||
+      new Date(measurement.recordedAt).getTime() >
+        new Date(latest.recordedAt).getTime()
+    ) {
+      return measurement;
+    }
+
+    return latest;
+  }, null);
+
+  const triggered = isSensorTriggered(detection?.value ?? null);
+
+  // Nie mamy jeszcze heartbeat, więc nie deklarujemy ONLINE.
+  const status: SecurityDeviceStatus = triggered ? "WARNING" : "WARNING";
+
+  return {
+    id: device.id,
+    name: device.name,
+    type: device.type as SecuritySensorType,
+    location: device.location,
+    status,
+    triggered,
+    batteryLevel:
+      batteryLevel && Number.isFinite(Number(batteryLevel.value))
+        ? Number(batteryLevel.value)
+        : null,
+    batteryStatus: batteryStatus?.value ?? null,
+    lastSeen: latestMeasurement?.recordedAt ?? null,
+  };
+}
+
 export default function SecurityPageContent() {
-  const [cameras, setCameras] = useState(mockCameras);
-  const [sensors, setSensors] = useState(mockSensors);
+  const [cameras] = useState(mockCameras);
+  const [sensors, setSensors] = useState<SecuritySensor[]>([]);
   const [events, setEvents] = useState(mockSecurityEvents);
+
+  const [loadingSensors, setLoadingSensors] = useState(true);
+  const [sensorError, setSensorError] = useState<string | null>(null);
   const [selectedCamera, setSelectedCamera] = useState<SecurityCamera | null>(
     null,
   );
@@ -89,6 +184,39 @@ export default function SecurityPageContent() {
     null,
   );
   const [showAllEvents, setShowAllEvents] = useState(false);
+  const [showAddDeviceModal, setShowAddDeviceModal] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    async function loadSecurityData() {
+      try {
+        setLoadingSensors(true);
+        setSensorError(null);
+
+        const result = await getSecurityData();
+
+        if (!result.success) {
+          setSensorError(
+            result.error ?? "Nie udało się pobrać danych czujników.",
+          );
+          return;
+        }
+
+        const mappedSensors = (result.devices ?? [])
+          .map(mapSecurityDeviceToSensor)
+          .filter((sensor): sensor is SecuritySensor => sensor !== null);
+
+        setSensors(mappedSensors);
+      } catch (error) {
+        console.error("loadSecurityData error:", error);
+        setSensorError("Nie udało się pobrać danych czujników.");
+      } finally {
+        setLoadingSensors(false);
+      }
+    }
+
+    loadSecurityData();
+  }, [refreshKey]);
 
   const onlineCameras = cameras.filter(
     (camera) => camera.status === "ONLINE",
@@ -116,9 +244,7 @@ export default function SecurityPageContent() {
   }
 
   function handleAddDevice() {
-    window.alert(
-      "Dodawanie urządzeń będzie dostępne po przygotowaniu konfiguracji integracji.",
-    );
+    setShowAddDeviceModal(true);
   }
 
   return (
@@ -274,16 +400,40 @@ export default function SecurityPageContent() {
           title="Czujniki"
           description="Gaz, zalanie, dym, tlenek węgla i pozostałe urządzenia."
           icon={<MdOutlineSensors size={23} />}
+          action={
+            <button
+              type="button"
+              onClick={handleAddDevice}
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#19483D]"
+            >
+              <MdAdd size={20} />
+              Dodaj urządzenie
+            </button>
+          }
         />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {sensors.map((sensor) => (
-            <SensorCard
-              key={sensor.id}
-              sensor={sensor}
-              onClick={() => setSelectedSensor(sensor)}
-            />
-          ))}
+          {loadingSensors ? (
+            <p className="col-span-full rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-6 text-sm text-[#839087]">
+              Pobieranie danych czujników...
+            </p>
+          ) : sensorError ? (
+            <p className="col-span-full rounded-2xl border border-[#FBE9E5] bg-[#FEFEFA] p-6 text-sm text-[#B34D3D]">
+              {sensorError}
+            </p>
+          ) : sensors.length === 0 ? (
+            <p className="col-span-full rounded-2xl border border-[#DCE4D9] bg-[#FEFEFA] p-6 text-sm text-[#839087]">
+              Nie dodano jeszcze żadnych czujników.
+            </p>
+          ) : (
+            sensors.map((sensor) => (
+              <SensorCard
+                key={sensor.id}
+                sensor={sensor}
+                onClick={() => setSelectedSensor(sensor)}
+              />
+            ))
+          )}
         </div>
       </section>
 
@@ -335,6 +485,12 @@ export default function SecurityPageContent() {
         <SensorModal
           sensor={selectedSensor}
           onClose={() => setSelectedSensor(null)}
+        />
+      )}
+      {showAddDeviceModal && (
+        <SecurityDeviceModal
+          onClose={() => setShowAddDeviceModal(false)}
+          onCreated={() => setRefreshKey((current) => current + 1)}
         />
       )}
     </div>
@@ -517,14 +673,21 @@ function SensorCard({
           {statusConfig[sensor.status].label}
         </span>
 
-        {sensor.batteryLevel !== null && (
+        {(sensor.batteryLevel !== null || sensor.batteryStatus !== null) && (
           <span
             className={`flex items-center gap-1 text-xs font-semibold ${
-              sensor.batteryLevel < 20 ? "text-[#B34D3D]" : "text-[#839087]"
+              sensor.batteryLevel !== null && sensor.batteryLevel < 20
+                ? "text-[#B34D3D]"
+                : "text-[#839087]"
             }`}
           >
-            {sensor.batteryLevel < 20 && <MdOutlineBatteryAlert size={17} />}
-            Bateria {sensor.batteryLevel}%
+            {sensor.batteryLevel !== null && sensor.batteryLevel < 20 && (
+              <MdOutlineBatteryAlert size={17} />
+            )}
+            Bateria{" "}
+            {sensor.batteryLevel !== null
+              ? `${sensor.batteryLevel}%`
+              : sensor.batteryStatus}
           </span>
         )}
       </div>
@@ -710,7 +873,8 @@ function SensorModal({
             {statusConfig[sensor.status].label}
           </p>
           <p className="mt-1 text-sm text-[#839087]">
-            Odczyt: {formatTime(sensor.lastSeen)}
+            Odczyt:{" "}
+            {sensor.lastSeen ? formatTime(sensor.lastSeen) : "Brak danych"}
           </p>
         </div>
       </div>
@@ -720,9 +884,9 @@ function SensorModal({
         <DetailRow
           label="Poziom baterii"
           value={
-            sensor.batteryLevel === null
-              ? "Brak danych"
-              : `${sensor.batteryLevel}%`
+            sensor.batteryLevel !== null
+              ? `${sensor.batteryLevel}%`
+              : (sensor.batteryStatus ?? "Brak danych")
           }
         />
         <DetailRow
@@ -730,12 +894,6 @@ function SensorModal({
           value={sensor.triggered ? "Tak" : "Nie"}
         />
       </div>
-
-      <p className="mt-5 rounded-xl bg-[#FFF0D6] p-3 text-xs leading-5 text-[#96661B]">
-        To dane demonstracyjne. Brak wskazanego zagrożenia w aplikacji nie
-        potwierdza bezpieczeństwa pomieszczenia. Polegaj na rzeczywistym
-        czujniku i jego alarmie.
-      </p>
     </ModalShell>
   );
 }

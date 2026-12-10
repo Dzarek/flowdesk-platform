@@ -2,6 +2,14 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { prisma } from "@/lib/prisma";
 import { hashHomeAssistantToken } from "@/lib/energy/home-assistant";
+import type { SecurityMeasurementType } from "@prisma/client";
+
+type SecurityRecord = {
+  type: SecurityMeasurementType;
+  value: string;
+  recordedAt: Date;
+  deviceId: string;
+};
 
 export const runtime = "nodejs";
 
@@ -15,31 +23,42 @@ type IncomingMeasurement = {
   timestamp?: unknown;
 };
 
+type EnergyRecord = {
+  metricKey: string;
+  value: number;
+  unit: string;
+  recordedAt: Date;
+  deviceId: string;
+};
+
 function errorResponse(message: string, status: number) {
-  return NextResponse.json(
-    {
-      success: false,
-      error: message,
-    },
-    { status },
-  );
+  return NextResponse.json({ success: false, error: message }, { status });
 }
 
 function isValidTimestamp(value: unknown): value is string {
   if (typeof value !== "string") return false;
 
-  // Wymagamy ISO 8601 ze strefą czasową.
   const isoPattern =
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
-  if (!isoPattern.test(value)) return false;
+  return isoPattern.test(value) && !Number.isNaN(new Date(value).getTime());
+}
 
-  return !Number.isNaN(new Date(value).getTime());
+function isValidEntityId(value: string) {
+  return value.length <= 255 && /^[a-z0-9_]+\.[a-z0-9_]+$/.test(value);
+}
+
+function isValidSecurityValue(value: unknown): value is string | number {
+  if (typeof value === "number") {
+    return Number.isFinite(value) && Math.abs(value) <= MAX_VALUE;
+  }
+
+  return typeof value === "string" && value.length > 0 && value.length <= 100;
 }
 
 export async function POST(request: NextRequest) {
   try {
-    // 1. Pobranie tokenu Bearer.
+    // 1. Autoryzacja Home Assistant.
     const authorization = request.headers.get("authorization");
 
     if (!authorization) {
@@ -48,23 +67,14 @@ export async function POST(request: NextRequest) {
 
     const tokenMatch = authorization.match(/^Bearer\s+(\S+)$/i);
 
-    if (!tokenMatch) {
+    if (!tokenMatch || tokenMatch[1].length > 512) {
       return errorResponse("Nieprawidłowy token autoryzacyjny.", 401);
     }
 
-    const token = tokenMatch[1];
-
-    if (token.length > 512) {
-      return errorResponse("Nieprawidłowy token autoryzacyjny.", 401);
-    }
-
-    // 2. Hash tokenu i weryfikacja połączenia.
-    const tokenHash = hashHomeAssistantToken(token);
+    const tokenHash = hashHomeAssistantToken(tokenMatch[1]);
 
     const connection = await prisma.homeAssistantConnection.findUnique({
-      where: {
-        tokenHash,
-      },
+      where: { tokenHash },
       select: {
         id: true,
         familyId: true,
@@ -76,7 +86,7 @@ export async function POST(request: NextRequest) {
       return errorResponse("Nieprawidłowy lub nieaktywny token.", 401);
     }
 
-    // 3. Odczyt payloadu.
+    // 2. Odczyt payloadu.
     let body: unknown;
 
     try {
@@ -103,7 +113,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 4. Pobranie mapowań należących do rodziny.
+    // 3. Pobranie identyfikatorów encji.
     const entityIds = [
       ...new Set(
         measurements
@@ -116,11 +126,10 @@ export async function POST(request: NextRequest) {
       ),
     ];
 
-    const mappings = await prisma.energyEntityMapping.findMany({
+    // 4. Pobranie mapowań Energii.
+    const energyMappings = await prisma.energyEntityMapping.findMany({
       where: {
-        entityId: {
-          in: entityIds,
-        },
+        entityId: { in: entityIds },
         device: {
           is: {
             familyId: connection.familyId,
@@ -129,7 +138,6 @@ export async function POST(request: NextRequest) {
         },
       },
       select: {
-        id: true,
         entityId: true,
         metricKey: true,
         unit: true,
@@ -137,28 +145,49 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // Jedna encja może mieć więcej niż jedno mapowanie.
-    // Takie przypadki traktujemy jako niejednoznaczne.
-    const mappingsByEntity = new Map<string, (typeof mappings)[number][]>();
+    // 5. Pobranie mapowań Bezpieczeństwa.
+    const securityMappings = await prisma.securityEntityMapping.findMany({
+      where: {
+        entityId: { in: entityIds },
+        device: {
+          is: {
+            familyId: connection.familyId,
+            isActive: true,
+          },
+        },
+      },
+      select: {
+        entityId: true,
+        measurementType: true,
+        unit: true,
+        deviceId: true,
+      },
+    });
 
-    for (const mapping of mappings) {
-      const current = mappingsByEntity.get(mapping.entityId) ?? [];
+    const energyByEntity = new Map<string, typeof energyMappings>();
+
+    for (const mapping of energyMappings) {
+      const current = energyByEntity.get(mapping.entityId) ?? [];
       current.push(mapping);
-      mappingsByEntity.set(mapping.entityId, current);
+      energyByEntity.set(mapping.entityId, current);
     }
 
-    // 5. Walidacja każdego pomiaru osobno.
-    const recordsToSave: {
-      metricKey: string;
-      value: number;
-      unit: string;
-      recordedAt: Date;
-      deviceId: string;
-    }[] = [];
+    const securityByEntity = new Map<string, typeof securityMappings>();
+
+    for (const mapping of securityMappings) {
+      const current = securityByEntity.get(mapping.entityId) ?? [];
+      current.push(mapping);
+      securityByEntity.set(mapping.entityId, current);
+    }
+
+    // 6. Walidacja i przygotowanie rekordów.
+    const energyRecords: EnergyRecord[] = [];
+    const securityRecords: SecurityRecord[] = [];
 
     const results: {
       entity_id: string | null;
       success: boolean;
+      module?: "ENERGY" | "SECURITY";
       error?: string;
     }[] = [];
 
@@ -168,41 +197,11 @@ export async function POST(request: NextRequest) {
           ? measurement.entity_id.trim().toLowerCase()
           : "";
 
-      if (
-        !entityId ||
-        entityId.length > 255 ||
-        !/^[a-z0-9_]+\.[a-z0-9_]+$/.test(entityId)
-      ) {
+      if (!entityId || !isValidEntityId(entityId)) {
         results.push({
           entity_id: entityId || null,
           success: false,
           error: "Nieprawidłowy identyfikator encji.",
-        });
-        continue;
-      }
-
-      if (
-        typeof measurement.value !== "number" ||
-        !Number.isFinite(measurement.value) ||
-        Math.abs(measurement.value) > MAX_VALUE
-      ) {
-        results.push({
-          entity_id: entityId,
-          success: false,
-          error: "Nieprawidłowa wartość pomiaru.",
-        });
-        continue;
-      }
-
-      if (
-        typeof measurement.unit !== "string" ||
-        measurement.unit.length === 0 ||
-        measurement.unit.length > 20
-      ) {
-        results.push({
-          entity_id: entityId,
-          success: false,
-          error: "Nieprawidłowa jednostka pomiaru.",
         });
         continue;
       }
@@ -216,9 +215,10 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
-      const matchingMappings = mappingsByEntity.get(entityId);
+      const energyMatches = energyByEntity.get(entityId) ?? [];
+      const securityMatches = securityByEntity.get(entityId) ?? [];
 
-      if (!matchingMappings || matchingMappings.length === 0) {
+      if (energyMatches.length + securityMatches.length === 0) {
         results.push({
           entity_id: entityId,
           success: false,
@@ -227,7 +227,7 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
-      if (matchingMappings.length > 1) {
+      if (energyMatches.length + securityMatches.length > 1) {
         results.push({
           entity_id: entityId,
           success: false,
@@ -236,59 +236,123 @@ export async function POST(request: NextRequest) {
         continue;
       }
 
-      const mapping = matchingMappings[0];
+      const recordedAt = new Date(measurement.timestamp);
 
-      if (measurement.unit !== mapping.unit) {
+      // Energia: wyłącznie wartości liczbowe.
+      if (energyMatches.length === 1) {
+        const mapping = energyMatches[0];
+
+        if (
+          typeof measurement.value !== "number" ||
+          !Number.isFinite(measurement.value) ||
+          Math.abs(measurement.value) > MAX_VALUE
+        ) {
+          results.push({
+            entity_id: entityId,
+            success: false,
+            error: "Nieprawidłowa wartość pomiaru energii.",
+          });
+          continue;
+        }
+
+        if (
+          typeof measurement.unit !== "string" ||
+          measurement.unit.length === 0 ||
+          measurement.unit.length > 20 ||
+          measurement.unit !== mapping.unit
+        ) {
+          results.push({
+            entity_id: entityId,
+            success: false,
+            error: `Nieprawidłowa jednostka. Oczekiwano: ${mapping.unit}.`,
+          });
+          continue;
+        }
+
+        energyRecords.push({
+          deviceId: mapping.deviceId,
+          metricKey: mapping.metricKey,
+          value: measurement.value,
+          unit: mapping.unit,
+          recordedAt,
+        });
+
+        results.push({
+          entity_id: entityId,
+          success: true,
+          module: "ENERGY",
+        });
+
+        continue;
+      }
+
+      // Bezpieczeństwo: wartości tekstowe i liczbowe.
+      const mapping = securityMatches[0];
+
+      if (!isValidSecurityValue(measurement.value)) {
         results.push({
           entity_id: entityId,
           success: false,
-          error: `Nieprawidłowa jednostka. Oczekiwano: ${mapping.unit}.`,
+          error: "Nieprawidłowa wartość pomiaru bezpieczeństwa.",
         });
         continue;
       }
 
-      recordsToSave.push({
+      const incomingUnit =
+        typeof measurement.unit === "string" ? measurement.unit : null;
+
+      if (mapping.unit !== incomingUnit) {
+        results.push({
+          entity_id: entityId,
+          success: false,
+          error: `Nieprawidłowa jednostka. Oczekiwano: ${mapping.unit ?? "brak jednostki"}.`,
+        });
+        continue;
+      }
+
+      securityRecords.push({
         deviceId: mapping.deviceId,
-        metricKey: mapping.metricKey,
-        value: measurement.value,
-        unit: mapping.unit,
-        recordedAt: new Date(measurement.timestamp),
+        type: mapping.measurementType,
+        value: String(measurement.value),
+        recordedAt,
       });
 
       results.push({
         entity_id: entityId,
         success: true,
+        module: "SECURITY",
       });
     }
 
-    // 6. Zapis pomiarów i aktualizacja ostatniej aktywności.
+    // 7. Zapis obu modułów w jednej transakcji.
     await prisma.$transaction(async (tx) => {
-      if (recordsToSave.length > 0) {
+      if (energyRecords.length > 0) {
         await tx.energyMeasurement.createMany({
-          data: recordsToSave,
+          data: energyRecords,
         });
       }
 
-      if (recordsToSave.length > 0) {
+      if (securityRecords.length > 0) {
+        await tx.securityMeasurement.createMany({
+          data: securityRecords,
+        });
+      }
+
+      if (energyRecords.length > 0 || securityRecords.length > 0) {
         await tx.homeAssistantConnection.update({
-          where: {
-            id: connection.id,
-          },
-          data: {
-            lastSeenAt: new Date(),
-          },
+          where: { id: connection.id },
+          data: { lastSeenAt: new Date() },
         });
       }
     });
 
-    const saved = recordsToSave.length;
-    const rejected = measurements.length - saved;
+    const saved = energyRecords.length + securityRecords.length;
 
     return NextResponse.json({
       success: true,
       received: measurements.length,
       saved,
-      rejected,
+      rejected: measurements.length - saved,
       results,
     });
   } catch (error) {

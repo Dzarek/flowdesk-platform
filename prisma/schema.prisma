@@ -77,6 +77,41 @@ enum EnergyDeviceCategory {
   HEATING
 }
 
+enum SecurityDeviceType {
+  SMOKE
+  GAS
+  CO
+  WATER
+  MOTION
+  DOOR
+  CAMERA
+  OTHER
+}
+
+enum SecurityIntegrationSource {
+  MANUAL
+  HOME_ASSISTANT
+}
+
+enum SecurityMeasurementType {
+  SMOKE_DETECTED
+  GAS_DETECTED
+  CO_DETECTED
+  WATER_DETECTED
+  MOTION_DETECTED
+  DOOR_OPEN
+  BATTERY_LEVEL
+  BATTERY_STATUS
+  CONNECTION_STATUS
+  OTHER
+}
+
+enum SecurityEventSeverity {
+  INFO
+  WARNING
+  CRITICAL
+}
+
 model User {
   id       String   @id @default(cuid())
   email    String   @unique
@@ -124,6 +159,8 @@ model Family {
   utilityMeters           UtilityMeter[]
   homeAssistantConnection HomeAssistantConnection?
   energyDevices           EnergyDevice[]
+  securityDevices         SecurityDevice[]
+  securityEvents          SecurityEvent[]
 }
 
 model FamilyMember {
@@ -482,4 +519,79 @@ model EnergyDevice {
 
   @@unique([familyId, category])
   @@index([familyId])
+}
+
+model SecurityDevice {
+  id           String                    @id @default(cuid())
+  name         String
+  type         SecurityDeviceType
+  manufacturer String?
+  model        String?
+  location     String
+  source       SecurityIntegrationSource @default(MANUAL)
+  isActive     Boolean                   @default(true)
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  mappings     SecurityEntityMapping[]
+  measurements SecurityMeasurement[]
+  events       SecurityEvent[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([familyId])
+  @@index([familyId, type])
+}
+
+model SecurityEntityMapping {
+  id              String                  @id @default(cuid())
+  measurementType SecurityMeasurementType
+  entityId        String
+  unit            String?
+
+  deviceId String
+  device   SecurityDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([deviceId, measurementType])
+  @@index([entityId])
+}
+
+model SecurityMeasurement {
+  id         String                  @id @default(cuid())
+  type       SecurityMeasurementType
+  value      String
+  recordedAt DateTime
+
+  deviceId String
+  device   SecurityDevice @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([deviceId, type, recordedAt])
+}
+
+model SecurityEvent {
+  id           String                @id @default(cuid())
+  title        String
+  description  String?
+  severity     SecurityEventSeverity
+  acknowledged Boolean               @default(false)
+  occurredAt   DateTime              @default(now())
+
+  familyId String
+  family   Family @relation(fields: [familyId], references: [id], onDelete: Cascade)
+
+  deviceId String?
+  device   SecurityDevice? @relation(fields: [deviceId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([familyId, occurredAt])
+  @@index([deviceId])
 }
