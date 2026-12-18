@@ -51,11 +51,11 @@ const statusConfig: Record<
     className: "bg-[#E2F0EB] text-[#287969]",
   },
   OFFLINE: {
-    label: "Brak połączenia",
+    label: "Offline",
     className: "bg-[#FBE9E5] text-[#B34D3D]",
   },
   WARNING: {
-    label: "Brak potwierdzenia",
+    label: "Brak aktualizacji",
     className: "bg-[#FFF0D6] text-[#96661B]",
   },
 };
@@ -115,6 +115,8 @@ function isSensorTriggered(value: string | null) {
 
 function mapSecurityDeviceToSensor(
   device: SecurityDevice,
+  lastSeenAt: string | null,
+  connectionActive: boolean,
 ): SecuritySensor | null {
   if (!sensorTypes.includes(device.type as SecuritySensorType)) {
     return null;
@@ -151,8 +153,29 @@ function mapSecurityDeviceToSensor(
 
   const triggered = isSensorTriggered(detection?.value ?? null);
 
-  // Nie mamy jeszcze heartbeat, więc nie deklarujemy ONLINE.
-  const status: SecurityDeviceStatus = triggered ? "WARNING" : "WARNING";
+  let status: SecurityDeviceStatus = "WARNING";
+
+  if (device.source === "HOME_ASSISTANT") {
+    if (!connectionActive || !lastSeenAt) {
+      status = "OFFLINE";
+    } else {
+      const elapsed = Date.now() - new Date(lastSeenAt).getTime();
+
+      if (elapsed < 0 || !Number.isFinite(elapsed)) {
+        status = "WARNING";
+      } else if (elapsed <= 2 * 60 * 1000) {
+        status = "ONLINE";
+      } else if (elapsed <= 5 * 60 * 1000) {
+        status = "WARNING";
+      } else {
+        status = "OFFLINE";
+      }
+    }
+  }
+
+  if (triggered) {
+    status = "WARNING";
+  }
 
   return {
     id: device.id,
@@ -186,6 +209,10 @@ export default function SecurityPageContent() {
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [showAddDeviceModal, setShowAddDeviceModal] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [homeAssistantConnection, setHomeAssistantConnection] = useState<{
+    isActive: boolean;
+    lastSeenAt: string | null;
+  } | null>(null);
 
   useEffect(() => {
     async function loadSecurityData() {
@@ -202,8 +229,18 @@ export default function SecurityPageContent() {
           return;
         }
 
+        const connection = result.homeAssistantConnection;
+
+        setHomeAssistantConnection(connection ?? null);
+
         const mappedSensors = (result.devices ?? [])
-          .map(mapSecurityDeviceToSensor)
+          .map((device) =>
+            mapSecurityDeviceToSensor(
+              device,
+              connection?.lastSeenAt ?? null,
+              connection?.isActive ?? false,
+            ),
+          )
           .filter((sensor): sensor is SecuritySensor => sensor !== null);
 
         setSensors(mappedSensors);

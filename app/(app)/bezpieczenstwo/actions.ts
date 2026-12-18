@@ -118,7 +118,7 @@ export async function getSecurityData() {
       };
     }
 
-    const [devices, events] = await Promise.all([
+    const [devices, events, connection] = await Promise.all([
       prisma.securityDevice.findMany({
         where: { familyId: context.familyId },
         include: {
@@ -147,6 +147,14 @@ export async function getSecurityData() {
         },
         orderBy: { occurredAt: "desc" },
         take: 100,
+      }),
+
+      prisma.homeAssistantConnection.findUnique({
+        where: { familyId: context.familyId },
+        select: {
+          isActive: true,
+          lastSeenAt: true,
+        },
       }),
     ]);
 
@@ -182,6 +190,12 @@ export async function getSecurityData() {
         deviceId: event.deviceId,
         deviceName: event.device?.name ?? null,
       })),
+      homeAssistantConnection: connection
+        ? {
+            isActive: connection.isActive,
+            lastSeenAt: connection.lastSeenAt?.toISOString() ?? null,
+          }
+        : null,
     };
   } catch (error) {
     console.error("getSecurityData error:", error);
