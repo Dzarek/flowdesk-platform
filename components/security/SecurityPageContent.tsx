@@ -48,7 +48,7 @@ const statusConfig: Record<
 > = {
   ONLINE: {
     label: "Połączony",
-    className: "bg-[#E2F0EB] text-[#287969]",
+    className: "bg-[#E2F0EB] text-[var(--greenText)]",
   },
   OFFLINE: {
     label: "Offline",
@@ -285,41 +285,50 @@ export default function SecurityPageContent() {
   }
 
   return (
-    <div className="space-y-8 pb-10">
+    <div className="space-y-7 pb-8">
       {/* Nagłówek */}
-      <section className="relative overflow-hidden rounded-3xl bg-[#F5F6EE] p-6 sm:p-8 lg:p-10">
-        <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-[#E2EBD9]" />
-        <div className="pointer-events-none absolute -bottom-24 right-36 h-48 w-48 rounded-full bg-[#E2F0EB]" />
+      <section className="relative isolate overflow-hidden rounded-3xl bg-[#F5F6EE] p-6 sm:px-8 lg:py-10 lg:px-10">
+        <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full bg-[#E2EBD9]/60 -z-10" />
+        <div className="pointer-events-none absolute -bottom-24 right-36 h-48 w-48 rounded-full bg-[#E2F0EB]/60 -z-10" />
 
-        <div className="relative flex h-[230px] flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-          <div className="z-10 max-w-2xl">
-            <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-[#287969]">
-              <MdOutlineShield size={21} />
+        <div className="z-10 flex flex-col xl:grid items-center gap-10 px-2 xl:px-5 lg:min-h-[250px] lg:grid-cols-[2fr_1fr_2fr]">
+          <div className="order-1">
+            <div className="mb-10 flex items-center  xl:ml-0 gap-2 text-sm font-semibold text-[var(--greenTextLight)]">
+              <MdOutlineShield size={20} />
               <span>Inteligentny dom</span>
             </div>
 
-            <h1 className="text-4xl font-extrabold tracking-tight text-[#19483D] sm:text-5xl">
+            <h1 className="text-2xl uppercase text-center xl:text-left font-bold xl:font-extrabold tracking-tight text-[var(--greenText)] sm:text-4xl">
               Bezpieczeństwo
             </h1>
 
-            <p className="mt-4 max-w-xl text-base leading-7 text-[#718078]">
+            <p className="mt-4 text-center xl:text-left max-w-lg mx-auto xl:mx-0 text-base leading-7 text-[#647069]">
               Kamery, czujniki i system alarmowy w jednym miejscu. Sprawdzaj
               status urządzeń i przeglądaj historię zdarzeń.
             </p>
           </div>
-
-          <Image
-            src="/images/securityHeader.svg"
-            alt="schedule"
-            width={300}
-            height={300}
-            className="h-full object-contain"
-          />
+          <button
+            type="button"
+            onClick={handleAddDevice}
+            className="w-[180px] order-3 xl:order-2 mx-auto flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-5 py-3.5 text-sm font-bold text-white transition hover:bg-[var(--greenText)]/90"
+          >
+            <MdAdd size={22} />
+            Dodaj zadanie
+          </button>
+          <div className="relative h-full lg:block ml-auto order-2 xl:order-3">
+            <Image
+              src="/images/securityHeader.svg"
+              alt="schedule"
+              width={300}
+              height={300}
+              className="h-full w-3/5 xl:w-[70%] mx-auto object-contain"
+            />
+          </div>
         </div>
       </section>
 
       {/* Podsumowanie */}
-      <section>
+      <section className="px-2 xl:px-0">
         <SectionHeading
           title="Status bezpieczeństwa"
           description="Szybki przegląd urządzeń i zgłoszonych problemów."
@@ -357,7 +366,7 @@ export default function SecurityPageContent() {
       </section>
 
       {/* Centrala alarmowa */}
-      <section>
+      <section className="px-2 xl:px-0">
         <SectionHeading
           title="System alarmowy"
           description="Status centrali alarmowej."
@@ -402,7 +411,7 @@ export default function SecurityPageContent() {
       </section>
 
       {/* Kamery */}
-      <section>
+      <section className="px-2 xl:px-0">
         <SectionHeading
           title="Monitoring"
           description="Podgląd kamer i status połączenia."
@@ -411,7 +420,7 @@ export default function SecurityPageContent() {
             <button
               type="button"
               onClick={handleAddDevice}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#19483D]"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#19483D]"
             >
               <MdAdd size={20} />
               Dodaj urządzenie
@@ -432,7 +441,7 @@ export default function SecurityPageContent() {
       </section>
 
       {/* Czujniki */}
-      <section>
+      <section className="px-2 xl:px-0">
         <SectionHeading
           title="Czujniki"
           description="Gaz, zalanie, dym, tlenek węgla i pozostałe urządzenia."
@@ -441,7 +450,7 @@ export default function SecurityPageContent() {
             <button
               type="button"
               onClick={handleAddDevice}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#19483D]"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-[#19483D]"
             >
               <MdAdd size={20} />
               Dodaj urządzenie
@@ -475,7 +484,7 @@ export default function SecurityPageContent() {
       </section>
 
       {/* Historia zdarzeń */}
-      <section>
+      <section className="px-2 xl:px-0">
         <SectionHeading
           title="Historia zdarzeń"
           description="Ostrzeżenia i informacje zgromadzone w systemie demonstracyjnym."
@@ -484,7 +493,7 @@ export default function SecurityPageContent() {
             <button
               type="button"
               onClick={() => setShowAllEvents((current) => !current)}
-              className="cursor-pointer rounded-xl px-3 py-2 text-sm font-bold text-[#287969] transition hover:bg-[#E2F0EB]"
+              className="cursor-pointer rounded-xl px-3 py-2 text-sm font-bold text-[var(--greenText)] transition hover:bg-[#E2F0EB]"
             >
               {showAllEvents ? "Pokaż mniej" : "Zobacz wszystkie"}
             </button>
@@ -548,7 +557,7 @@ function SectionHeading({
   return (
     <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div className="flex items-start gap-3">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
           {icon}
         </div>
         <div>
@@ -580,7 +589,7 @@ function OverviewCard({
         className={`flex h-11 w-11 items-center justify-center rounded-xl ${
           warning
             ? "bg-[#FFF0D6] text-[#96661B]"
-            : "bg-[#E2F0EB] text-[#287969]"
+            : "bg-[#E2F0EB] text-[var(--greenText)]"
         }`}
       >
         {icon}
@@ -643,7 +652,7 @@ function CameraCard({
         <span
           className={`absolute right-3 top-3 flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-bold ${
             online
-              ? "bg-[#E2F0EB] text-[#287969]"
+              ? "bg-[#E2F0EB] text-[var(--greenText)]"
               : "bg-[#FBE9E5] text-[#B34D3D]"
           }`}
         >
@@ -687,7 +696,7 @@ function SensorCard({
           <div
             className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
               sensor.status === "ONLINE"
-                ? "bg-[#E2F0EB] text-[#287969]"
+                ? "bg-[#E2F0EB] text-[var(--greenText)]"
                 : "bg-[#FBE9E5] text-[#B34D3D]"
             }`}
           >
@@ -745,7 +754,7 @@ function EventRow({
     INFO: {
       label: "Informacja",
       icon: <MdCheckCircle size={21} />,
-      style: "bg-[#E2F0EB] text-[#287969]",
+      style: "bg-[#E2F0EB] text-[var(--greenText)]",
     },
     WARNING: {
       label: "Ostrzeżenie",
@@ -789,7 +798,7 @@ function EventRow({
 
       <div className="flex shrink-0 items-center gap-2 sm:justify-end">
         {event.acknowledged ? (
-          <span className="flex items-center gap-1 text-xs font-semibold text-[#287969]">
+          <span className="flex items-center gap-1 text-xs font-semibold text-[var(--greenText)]">
             <MdCheckCircle size={17} />
             Sprawdzone
           </span>
@@ -797,7 +806,7 @@ function EventRow({
           <button
             type="button"
             onClick={onAcknowledge}
-            className="cursor-pointer rounded-xl border border-[#DCE4D9] px-3 py-2 text-xs font-bold text-[#287969] transition hover:bg-[#E2F0EB]"
+            className="cursor-pointer rounded-xl border border-[#DCE4D9] px-3 py-2 text-xs font-bold text-[var(--greenText)] transition hover:bg-[#E2F0EB]"
           >
             Oznacz jako sprawdzone
           </button>
@@ -902,7 +911,7 @@ function SensorModal({
       onClose={onClose}
     >
       <div className="flex items-center gap-3 rounded-2xl bg-[#F5F6EE] p-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E2F0EB] text-[#287969]">
+        <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#E2F0EB] text-[var(--greenText)]">
           <Icon size={26} />
         </div>
         <div>

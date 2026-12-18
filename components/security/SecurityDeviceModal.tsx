@@ -342,7 +342,7 @@ export default function SecurityDeviceModal({ onClose, onCreated }: Props) {
             <button
               type="submit"
               disabled={saving}
-              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#287969] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-[var(--greenText)] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#19483D] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <MdSave size={19} />
               {saving ? "Zapisywanie..." : "Zapisz urządzenie"}
